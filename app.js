@@ -42,7 +42,6 @@ const escolhe = i => { atual = (i + P.length) % P.length; parte = 0; mostra(); t
 mostra();
 $('sel').onclick = e => { const b = e.target.closest('button'); if (b) escolhe(+b.dataset.i); };
 $('sel').onkeydown = e => { const d = { ArrowRight: atual + 1, ArrowLeft: atual - 1, Home: 0, End: P.length - 1 }[e.key]; if (d !== undefined) { e.preventDefault(); escolhe(d); $('sel').children[atual].focus(); } };
-$('tira').onclick = e => { const b = e.target.closest('a'); if (b) { e.preventDefault(); escolhe(+b.dataset.i); $('vitrine').scrollIntoView(); } };
 $('info').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { parte = +b.dataset.p; document.querySelectorAll('[data-p]').forEach((x, i) => x.setAttribute('aria-pressed', i === parte)); } });
 
 // Print em tela cheia: sem JavaScript, o link abre a imagem direto
