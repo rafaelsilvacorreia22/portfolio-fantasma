@@ -199,9 +199,9 @@
     G.add(new T.Mesh(cara, new T.MeshBasicMaterial({ map: rosto(), transparent: true, alphaTest: .04 })));
 
     const preto = new T.MeshBasicMaterial({ color: new T.Color('#04140f').convertSRGBToLinear() });
-    const grossura = k => .085 * Math.sin(Math.min(1, k * 1.1 + .1) * PI) ** .6 + .004;
+    const grossura = k => .085 * Math.max(0, Math.sin((k * .9 + .1) * PI)) ** .6 + .001;
     const noRosto = (x, y) => { const R = raioCorpo(y); return [x, y, Math.sqrt(Math.max(0, R * R - x * x)) * FZ + .05]; };
-    for (const s of [-1, 1]) G.add(new T.Mesh(tubo([noRosto(s * .56, 1.36), noRosto(s * .46, 1.48), noRosto(s * .28, 1.52), noRosto(s * .09, 1.45)], grossura, .7), preto));
+    for (const s of [-1, 1]) G.add(new T.Mesh(tubo([noRosto(s * .56, 1.36), noRosto(s * .46, 1.48), noRosto(s * .28, 1.52), noRosto(s * .17, 1.487)], grossura, .7), preto));
 
     // Capuz aberto na frente, forro escuro e borda grossa
     const ponto = (lado, y, fora = 0) => { const a = abertura(y) * lado, r = raioCapuz(y) + fora; return [r * Math.sin(a), y, r * Math.cos(a) * FZ + .03]; };
