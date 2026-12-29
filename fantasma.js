@@ -4,9 +4,29 @@
   const T = THREE, PI = Math.PI;
   const C = { teal: '#3aab8d', escuro: '#21705a', pano: '#dbe5e2', sombra: '#97a09d', linha: '#06231d', neon: '#1dffc6', metal: '#b9c1be' };
 
-  const ramp = new T.DataTexture(new Uint8Array([118, 205, 255]), 3, 1, T.LuminanceFormat);
-  ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
-  const toon = (color, side = T.FrontSide) => new T.MeshToonMaterial({ color: new T.Color(color).convertSRGBToLinear(), gradientMap: ramp, side });
+  // Três tons com passagem macia; o tom mais escuro é quase igual ao da sombra projetada
+  const passo = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const ramp = new T.DataTexture(new Uint8Array([...Array(128)].map((_, i) => { const x = i / 127; return 255 * (.1 + .5 * passo(.5, .56, x) + .4 * passo(.7, .78, x)); })), 128, 1, T.LuminanceFormat);
+  ramp.minFilter = ramp.magFilter = T.LinearFilter; ramp.needsUpdate = true;
+  // Toon com luz de recorte na silhueta, degradê vertical e, no metal, um reflexo
+  const toon = (color, side = T.FrontSide, { rim = .22, metal = 0, grad = 0 } = {}) => {
+    const m = new T.MeshToonMaterial({ color: new T.Color(color).convertSRGBToLinear(), gradientMap: ramp, side });
+    m.shadowSide = T.DoubleSide;
+    m.userData = { rim, metal, grad };
+    m.onBeforeCompile = s => {
+      s.uniforms.uRim = { value: rim }; s.uniforms.uMetal = { value: metal }; s.uniforms.uGrad = { value: grad };
+      s.vertexShader = 'varying float vAlt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlt = position.y;');
+      s.fragmentShader = 'uniform float uRim, uMetal, uGrad;\nvarying float vAlt;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', `
+        vec3 olhar = normalize(vViewPosition);
+        float beira = 1. - clamp(dot(olhar, normal), 0., 1.);
+        gl_FragColor.rgb *= mix(1., mix(.62, 1.06, smoothstep(-2.3, 1.4, vAlt)), uGrad);
+        gl_FragColor.rgb += (diffuseColor.rgb * .7 + .3) * uRim * smoothstep(.55, .8, beira) * smoothstep(-.3, .6, normal.y + normal.x * .5);
+        float refl = dot(normal, normalize(vec3(-.35, .55, .75)));
+        gl_FragColor.rgb += uMetal * (smoothstep(.93, .96, refl) + .35 * smoothstep(.05, .0, abs(refl - .72)));
+        #include <tonemapping_fragment>`);
+    };
+    return m;
+  };
 
   // Contorno de desenho: a mesma malha, virada do avesso e um pouco inflada
   const contorno = esp => {
@@ -21,7 +41,7 @@
 
   const peca = (geo, mat, linha = LINHA_FINA) => {
     const g = new T.Group();
-    g.add(new T.Mesh(geo, mat));
+    const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = !!mat.isMeshToonMaterial; g.add(m);
     if (linha) g.add(new T.Mesh(geo, linha));
     return g;
   };
@@ -80,6 +100,7 @@
   const chapa = (forma, prof, mat) => {
     const g = new T.Group(), op = (d, b) => ({ depth: d, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 1 });
     g.add(new T.Mesh(new T.ExtrudeGeometry(forma, op(prof, .01)), mat), new T.Mesh(new T.ExtrudeGeometry(forma, op(prof, .04)), new T.MeshBasicMaterial({ color: new T.Color(C.linha).convertSRGBToLinear(), side: T.BackSide })));
+    g.children[0].castShadow = g.children[0].receiveShadow = true;
     return g;
   };
 
@@ -96,7 +117,7 @@
   };
 
   const raioCorpo = curva([[1.86, .02], [1.82, .3], [1.72, .5], [1.55, .65], [1.3, .73], [.8, .79], [.3, .86], [-.1, .97], [-.6, 1.28], [-1.25, 1.72]]);
-  const raioCapuz = curva([[2.2, .03], [1.95, .34], [1.7, .66], [1.3, 1.08], [.98, 1.44], [.78, 1.5], [.5, 1.3], [.25, 1.08], [0, 1.04]]);
+  const raioCapuz = curva([[2.2, .004], [1.95, .34], [1.7, .66], [1.3, 1.08], [.98, 1.44], [.78, 1.5], [.5, 1.3], [.25, 1.08], [0, 1.04]]);
   const abertura = curva([[2.2, .14], [1.95, .48], [1.7, .66], [1.3, .96], [.98, 1.12], [.78, 1.18], [.5, 1.02], [.25, .72], [0, .44]]);
   const FZ = .82;
 
@@ -134,21 +155,25 @@
     const r = new T.Shape([[0, 0], [.12, .02], [.16, .3], [.24, .3], [.42, -.02], [.58, .04], [.38, .34], [.52, .5], [.46, .82], [.08, .74], [-.18, .56], [-.12, .46], [.06, .5]].map(p => new T.Vector2(...p)));
     r.holes.push(new T.Path([[.17, .42], [.32, .45], [.36, .66], [.17, .62]].map(p => new T.Vector2(...p))));
     const g = new T.Group();
-    g.add(chapa(r, .1, toon(C.metal)));
-    g.add(peca(tubo([[-.14, .5, .05], [-.02, .3, .05], [.02, .1, .05], [-.08, -.06, .05], [-.24, .02, .05]], k => .055 * (1.1 - k * .8)), toon(C.metal)));
+    g.add(chapa(r, .1, toon(C.metal, T.FrontSide, { metal: .5 })));
+    g.add(peca(tubo([[-.14, .5, .05], [-.02, .3, .05], [.02, .1, .05], [-.08, -.06, .05], [-.24, .02, .05]], k => .055 * (1.1 - k * .8)), toon(C.metal, T.FrontSide, { metal: .5 })));
     return g;
   };
 
   window.criaFantasma = () => {
     const G = new T.Group(), viva = [];
+    const pano = (geo, fora, dentro) => {
+      const a = new T.Mesh(geo, toon(fora, T.FrontSide, { grad: 1 })), b = new T.Mesh(geo, toon(dentro, T.BackSide, { rim: 0, grad: .6 }));
+      a.castShadow = a.receiveShadow = b.receiveShadow = true; G.add(a, b, new T.Mesh(geo, LINHA));
+    };
 
     const corpo = malha(84, 34, (u, v, p, t) => {
       const a = PI + u * PI * 2, y = 1.86 - (v < .25 ? v * v / .25 * .55 + v * .25 : .2 + (v - .25) / .75 * 2.91), w = T.MathUtils.smoothstep(-y, .05, 1.25);
-      const s = Math.sin(a), k = Math.cos(a * 5 + .6), r = raioCorpo(y) * (1 + w * (.09 * k + .02 * Math.sin(t * 2.2 + a * 3)));
-      p.set(r * s, y + w * (.4 * Math.abs(s) ** 3 + .2 * k + .03 * Math.sin(t * 2 + a * 2)), r * Math.cos(a) * FZ);
+      const s = Math.sin(a), k = Math.cos(a * 5 + .6), r = raioCorpo(y) * (1 + w * (.06 * k + .02 * Math.sin(t * 2.2 + a * 3)));
+      p.set(r * s, y + w * (.3 * Math.abs(s) ** 3 + .12 * k + .03 * Math.sin(t * 2 + a * 2)), r * Math.cos(a) * FZ);
     });
     viva.push(corpo);
-    G.add(new T.Mesh(corpo, toon(C.pano)), new T.Mesh(corpo, toon(C.sombra, T.BackSide)), new T.Mesh(corpo, LINHA));
+    pano(corpo, C.pano, C.sombra);
 
     { const l = beirada(corpo, [...Array(85)].map((_, i) => 34 * 85 + i)); viva.push(l.geometry); G.add(l); }
 
@@ -162,46 +187,48 @@
 
     const preto = new T.MeshBasicMaterial({ color: new T.Color('#04140f').convertSRGBToLinear() });
     const grossura = k => .085 * Math.sin(Math.min(1, k * 1.1 + .1) * PI) ** .6 + .004;
-    for (const s of [-1, 1]) G.add(new T.Mesh(tubo([[s * .62, 1.45, .66], [s * .48, 1.59, .74], [s * .28, 1.61, .74], [s * .08, 1.52, .66]], grossura, .8), preto));
+    const noRosto = (x, y) => { const R = raioCorpo(y); return [x, y, Math.sqrt(Math.max(0, R * R - x * x)) * FZ + .05]; };
+    for (const s of [-1, 1]) G.add(new T.Mesh(tubo([noRosto(s * .56, 1.36), noRosto(s * .46, 1.48), noRosto(s * .28, 1.52), noRosto(s * .09, 1.45)], grossura, .7), preto));
 
     // Capuz aberto na frente, forro escuro e borda grossa
     const ponto = (lado, y, fora = 0) => { const a = abertura(y) * lado, r = raioCapuz(y) + fora; return [r * Math.sin(a), y, r * Math.cos(a) * FZ + .03]; };
     const capuz = malha(56, 40, (u, v, p) => {
-      const y = 2.2 * (1 - v), ab = abertura(y), a = ab + u * (PI * 2 - ab * 2), r = raioCapuz(y);
+      const y = 2.2 * (1 - v), ab = abertura(y), a = ab + u * (PI * 2 - ab * 2), r = raioCapuz(y) * (1 - .05 * Math.exp(-(((y - .62 - .25 * Math.cos(a)) / .1) ** 2)) * passo(0, .2, Math.min(u, 1 - u)) + .03 * Math.exp(-(((y - 1.25 + .2 * Math.cos(a)) / .16) ** 2)) * passo(0, .2, Math.min(u, 1 - u)));
       p.set(r * Math.sin(a), y, r * Math.cos(a) * FZ);
     });
-    G.add(new T.Mesh(capuz, toon(C.teal)), new T.Mesh(capuz, toon(C.escuro, T.BackSide)), new T.Mesh(capuz, LINHA));
-    const ys = [2.2, 2, 1.8, 1.55, 1.3, 1.1, .92, .76, .6, .42, .24, .1, 0];
+    pano(capuz, C.teal, C.escuro);
+    const ys = [2.24, 2, 1.8, 1.55, 1.3, 1.1, .92, .76, .6, .42, .24, .1, 0];
     for (const s of [-1, 1]) {
-      G.add(peca(tubo(ys.map(y => ponto(s, y)), k => .06 + .05 * Math.sin(k * PI), 1, 80), toon(C.teal), LINHA_FINA));
+      G.add(peca(tubo(ys.map(y => ponto(s, y)), k => (.06 + .05 * Math.sin(k * PI)) * passo(-.02, .12, k), 1, 80), toon(C.teal), LINHA_FINA));
       // Dobra do pano até a argola
-      G.add(peca(tubo([[s * 1.12, .3, .3], [s * .95, .14, .62], [s * .72, .04, .78], [s * .5, .02, .84]], k => .2 - .1 * k, .6), toon(C.teal), LINHA_FINA));
-      const anel = peca(new T.TorusGeometry(.2, .045, 12, 36), toon(C.metal)); anel.position.set(s * .36, 0, .9); anel.rotation.y = s * .25; G.add(anel);
-      const conta = peca(new T.SphereGeometry(.045, 14, 10), toon(C.metal)); conta.position.set(s * .13, -.02, .95); G.add(conta);
+      G.add(peca(tubo([[s * 1.12, .3, .3], [s * .95, .14, .62], [s * .72, .04, .78], [s * .5, .02, .84]], k => (.2 - .1 * k) * passo(-.03, .22, k), .6), toon(C.teal), LINHA_FINA));
+      const anel = peca(new T.TorusGeometry(.2, .045, 12, 36), toon(C.metal, T.FrontSide, { metal: .5 })); anel.position.set(s * .36, 0, .9); anel.rotation.y = s * .25; G.add(anel);
+      const conta = peca(new T.SphereGeometry(.045, 14, 10), toon(C.metal, T.FrontSide, { metal: .5 })); conta.position.set(s * .13, -.02, .95); G.add(conta);
     }
+    const bico = new T.Mesh(new T.SphereGeometry(.036, 16, 12), toon(C.teal)); bico.position.set(0, 2.185, .015); G.add(bico);
     const elo = peca(new T.CylinderGeometry(.032, .032, .18, 12), toon(C.teal)); elo.rotation.z = PI / 2; elo.position.set(0, -.02, .95); G.add(elo);
 
     // Capa com pontas compridas, balançando
     const capa = malha(96, 26, (u, v, p, t) => {
       const ab = .5 + v * .72, a = ab + u * (PI * 2 - ab * 2), s = Math.sin(a), ponta = Math.max(0, 1 - Math.min(u, 1 - u) / .13) ** 1.5;
-      const onda = Math.sin(a * 6 + t * 2.4 - v * 3) * .1 * v + Math.sin(a * 2 - t * 1.6) * .07 * v;
+      const onda = Math.sin(a * 6 + t * 2.4 - v * 3) * .1 * v + Math.sin(a * 2 - t * 1.6) * .07 * v + (Math.sqrt(Math.sin(a * 5.5 + .5 + Math.sin(t * 1.3) * .08) ** 2 + .06) - .65) * .17 * passo(.12, .8, v) * (1 - ponta);
       const r = 1.06 + v ** .6 * 1.25 + onda + ponta * v * v * .5;
       p.set(r * s * (1 + v * .12), .2 - v ** 1.35 * (2.05 - 1.15 * s * s + ponta * v * 1.6) + onda * .8, r * Math.cos(a) * FZ - v * .15);
     });
     viva.push(capa);
-    G.add(new T.Mesh(capa, toon(C.teal)), new T.Mesh(capa, toon(C.escuro, T.BackSide)), new T.Mesh(capa, LINHA));
+    pano(capa, C.teal, C.escuro);
 
     { const c = [...Array(27)].map((_, j) => j * 97), b = [...Array(97)].map((_, i) => 26 * 97 + i), d = c.map(k => k + 96).reverse(); const l = beirada(capa, [...c, ...b.slice(1), ...d.slice(1)]); viva.push(l.geometry); G.add(l); }
 
     // Fita do ombro com o pingente
     const cauda = new T.Group(); cauda.position.set(-1.15, .2, .25);
-    cauda.add(peca(tubo([[0, 0, 0], [-.55, .24, .1], [-1.15, .12, .2], [-1.55, -.3, .25], [-1.5, -.82, .28]], k => .2 * (1 - k) ** .7 + .012, .5, 50), toon(C.teal)));
-    const pin = pingente(); pin.position.set(-1.5, -.86, .24); cauda.add(pin);
+    cauda.add(peca(tubo([[0, 0, 0], [-.55, .3, .3], [-1.15, .2, .62], [-1.6, -.22, .86], [-1.6, -.82, .95]], k => (.2 * (1 - k) ** .7 + .012) * passo(-.02, .14, k), .5, 50), toon(C.teal)));
+    const pin = pingente(); pin.position.set(-1.6, -.86, .93); pin.rotation.y = -.3; cauda.add(pin);
     pin.children.forEach(m => { m.position.set(-.3, -.8, 0); });
     G.add(cauda);
 
     return {
-      group: G,
+      group: G, capa, cauda, pin,
       tick(t) { for (const g of viva) g.anima(t); cauda.rotation.z = Math.sin(t * 1.8) * .05; pin.rotation.z = Math.sin(t * 2.6) * .16; }
     };
   };

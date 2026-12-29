@@ -1,0 +1,183 @@
+{
+// ▼ Cole aqui os links públicos de download
+const LINKS = { roman: 'https://github.com/rafaelsilvacorreia22/portfolio-fantasma/releases/download/v1.0.0/ROMAN-1.0.zip', turbo: 'https://github.com/rafaelsilvacorreia22/portfolio-fantasma/releases/download/v1.0.0/TurboFPS.exe' };
+
+const NOTAS = 'https://github.com/rafaelsilvacorreia22/portfolio-fantasma/releases/tag/v1.0.0';
+const AZUL = 'Se aparecer “O Windows protegeu o computador”, clique em “Mais informações” e em “Executar assim mesmo”. O aviso aparece porque o app não tem assinatura digital paga.';
+
+const P = [
+  { id: 'roman', nome: 'ROMAN', cor: '#fcee0a', px: [1280, 800], ic: '<img class="ic" src="img/roman-icon.png" alt="">',
+    frase: 'Gravador de clipes que fica rodando em segundo plano. Aconteceu a jogada? Alt+F10 salva os últimos segundos.',
+    bt: 'Baixar o ROMAN', req: 'ROMAN 1.0, ZIP de 249 MB. Windows 10 ou 11, 64 bits.', b: 'img/roman2.jpg',
+    abrir: ['Extraia o .zip inteiro numa pasta. Não abra de dentro do .zip.', 'Dê dois cliques em ROMAN.exe. ' + AZUL, 'Fechar a janela não fecha o ROMAN: ele continua perto do relógio.'], altB: 'Tela de auto-clipe do ROMAN',
+    partes: [['Clipe na hora', 'Alt+F10 ou o botão amarelo guardam o que acabou de acontecer.', [918, 12, 344, 40]],
+      ['Uma pasta por jogo', 'Os clipes se separam sozinhos por jogo.', [238, 78, 1014, 198]],
+      ['Auto-clipe e comando de voz', 'Ligue nas configurações e ele salva quando você grita, ri ou diz “clipa isso”.', [5, 118, 208, 70]]] },
+  { id: 'turbo', nome: 'TurboFPS', cor: '#22c55e', px: [878, 582], ic: '<svg class="ic" aria-hidden="true"><use href="#raio"/></svg>',
+    frase: 'Booster de FPS para Windows. O jogo abriu, o boost liga. O jogo fechou, a energia volta ao que era.',
+    bt: 'Baixar o TurboFPS', req: 'Um único .exe, sem instalação. Windows 10 ou 11, pede administrador.',
+    abrir: ['Dê dois cliques em TurboFPS.exe e aceite o pedido de administrador.', AZUL, 'Fechar a janela não fecha o TurboFPS: ele continua no raio verde perto do relógio.'],
+    partes: [['Boost num clique', 'Energia no máximo e o jogo em prioridade Alta.', [22, 75, 406, 174]],
+      ['Seus jogos na lista', 'Adicione o .exe uma vez e o boost automático cuida do resto.', [22, 263, 406, 298]],
+      ['Otimizações que dá para desfazer', 'Modo de Jogo, Game DVR e prioridade de GPU. Desmarcou, voltou.', [460, 377, 386, 46]]] },
+  { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1280, 808], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
+    frase: 'Bot de Discord de LoL e Wild Rift em português. Traz a build do meta e avisa de patch, notícias e skins.',
+    bt: 'Adicionar ao Discord', url: 'https://wardbot.com.br/convidar', req: 'Grátis e configurado por um painel, sem código.', b: 'img/ward2.jpg', altB: 'Página inicial do site do WARD',
+    partes: [['/build com a ordem de compra', 'Itens, botas e opções finais do patch atual.', [135, 481, 1010, 253]],
+      ['Taxa de vitória do campeão', 'Rota, tier e número de partidas, com dados do OP.GG.', [135, 138, 1010, 273]],
+      ['Normal, ARAM e counters', 'Troque o modo e veja contra quem o campeão sofre.', [850, 280, 268, 102]]] }
+];
+const $ = i => document.getElementById(i), parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const botao = p => { const u = p.url || LINKS[p.id]; return u ? `<a class="bt p" href="${u}">${p.bt}</a>` : `<button class="bt p" data-falta="${p.nome}">${p.bt}</button>`; };
+
+let atual = 0, parte = 0, troca = () => {};
+$('tira').innerHTML = P.map((p, i) => `<button data-i="${i}">${p.ic}${p.nome}</button>`).join('');
+$('sel').innerHTML = P.map((p, i) => `<button role="tab" aria-controls="info" id="aba-${p.id}" data-i="${i}">${p.ic}${p.nome}</button>`).join('');
+$('lista').insertAdjacentHTML('beforeend', P.map(p => `<article class="proj" id="${p.id}"><div class="cena"><img class="a" src="img/${p.id}.jpg" width="${p.px[0]}" height="${p.px[1]}" alt="Print do ${p.nome}" loading="lazy">${p.b ? `<img class="b" src="${p.b}" alt="${p.altB}" loading="lazy">` : ''}</div>
+  <div><h3>${p.ic}${p.nome}</h3><p>${p.frase}</p><ul>${p.partes.map(x => `<li>${x[0]}</li>`).join('')}</ul>${botao(p)}<p class="aviso" role="status"></p><p class="req">${p.req}</p>${p.abrir ? `<div class="abrir" id="abrir-${p.id}"><b>Como abrir</b><ol>${p.abrir.map(x => `<li>${x}</li>`).join('')}</ol><a href="${NOTAS}">Notas da versão e código de verificação (SHA-256)</a></div>` : ''}</div></article>`).join(''));
+
+const mostra = () => {
+  const p = P[atual];
+  $('vitrine').style.setProperty('--ac', p.cor);
+  [...$('sel').children].forEach((b, i) => { b.setAttribute('aria-selected', i === atual); b.tabIndex = i === atual ? 0 : -1; });
+  $('info').setAttribute('aria-labelledby', 'aba-' + p.id);
+  $('info').innerHTML = `<div><h3>${p.nome}</h3><p>${p.frase}</p>${botao(p)}<div class="aviso" role="status"></div>${p.abrir ? `<p class="dica">${p.req} <a href="#abrir-${p.id}">Veja como abrir</a></p>` : ''}</div><div class="partes">${p.partes.map((x, i) => `<button id="parte-${i}" data-p="${i}" aria-pressed="${i === parte}"><b>${x[0]}</b>${x[1]}</button>`).join('')}</div>`;
+};
+const escolhe = i => { atual = (i + P.length) % P.length; parte = 0; mostra(); troca(); };
+mostra();
+$('sel').onclick = e => { const b = e.target.closest('button'); if (b) escolhe(+b.dataset.i); };
+$('sel').onkeydown = e => { const d = { ArrowRight: atual + 1, ArrowLeft: atual - 1, Home: 0, End: P.length - 1 }[e.key]; if (d !== undefined) { e.preventDefault(); escolhe(d); $('sel').children[atual].focus(); } };
+$('tira').onclick = e => { const b = e.target.closest('button'); if (b) { escolhe(+b.dataset.i); $('vitrine').scrollIntoView(); } };
+$('info').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { parte = +b.dataset.p; document.querySelectorAll('[data-p]').forEach((x, i) => x.setAttribute('aria-pressed', i === parte)); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-falta]'); if (b) b.parentNode.querySelector('.aviso').textContent = `O download do ${b.dataset.falta} ainda não foi publicado.`; });
+
+// ---------- 3D ----------
+const palco3d = (cv, larg, alt, olho, mira) => {
+  const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+  r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 100), dir = olho.clone().sub(mira).normalize();
+  const luz = new THREE.DirectionalLight('#fff', .6); luz.position.set(-4, 6, 7); s.add(luz, new THREE.AmbientLight('#fff', .42));
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; luz.castShadow = true; luz.shadow.mapSize.set(1024, 1024); luz.shadow.normalBias = .05; luz.shadow.bias = -.001; luz.shadow.radius = 3;
+  const lim = larg / 2 + .8; Object.assign(luz.shadow.camera, { left: -lim, right: lim, top: 4.5, bottom: -4.5, near: 1, far: 20 });
+  const mede = () => {
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    r.setSize(w, h, false); c.aspect = w / h;
+    const d = Math.max(alt / 2, larg / 2 / c.aspect) / Math.tan(14 * Math.PI / 180);
+    c.position.copy(mira).addScaledVector(dir, d); c.lookAt(mira); c.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(mede); ro.observe(cv); mede();
+  let visivel = true; const io = new IntersectionObserver(e => visivel = e[0].isIntersecting); io.observe(cv);
+  return { s, desenha: f => { let a = 0; const q = m => { requestAnimationFrame(q); if (!visivel) return; const t = m / 1000, dt = Math.min(.12, t - a); a = t; f(t, dt); r.render(s, c); }; requestAnimationFrame(q); } };
+};
+const halo = (cor, op) => {
+  const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, cor); g.addColorStop(1, cor + '00'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(k), transparent: true, opacity: op, depthWrite: false });
+};
+const V = (x, y, z) => new THREE.Vector3(x, y, z), brilho = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).convertSRGBToLinear() });
+const deita = m => { m.rotation.x = -Math.PI / 2; return m; };
+
+try {
+  // Fantasma principal: gira e flutua como item de GTA San Andreas
+  const H = palco3d($('fant'), 6.9, 6.1, V(0, 1.6, 12), V(0, -.35, 0)), F = criaFantasma(), item = new THREE.Group();
+  item.add(F.group); H.s.add(item);
+  const chao = deita(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), halo('#0f5a45', .5))); chao.position.y = -2.75; H.s.add(chao);
+  const anel = deita(new THREE.Mesh(new THREE.RingGeometry(1.75, 1.85, 72), new THREE.MeshBasicMaterial({ color: '#0fae86', transparent: true, side: 2 }))); anel.position.y = -2.72; H.s.add(anel);
+  const piso = deita(new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ color: '#0b3d2f', opacity: .22 }))); piso.position.y = -2.74; piso.receiveShadow = true; H.s.add(piso);
+  let giro = .45, vel = 0, pega = null, andou = 0, ultimo = 0;
+  const cv = $('fant');
+  cv.onpointerdown = e => { pega = e.clientX; andou = 0; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (pega === null) return; const d = e.clientX - pega; pega = e.clientX; andou += Math.abs(d); giro += d * .011; vel = d * .3; ultimo = e.timeStamp; };
+  cv.onpointerup = e => { if (pega !== null) { if (andou < 5) vel = 16; else if (e.timeStamp - ultimo > 80) vel = 0; } pega = null; };
+  cv.onpointercancel = () => pega = null;
+  H.desenha((t, dt) => {
+    if (pega === null) { giro += ((parado ? 0 : 1.7) + vel) * dt; vel *= Math.exp(-2.2 * dt); }
+    item.rotation.y = giro; item.position.y = parado ? 0 : Math.sin(t * 2) * .13;
+    const p = parado ? 0 : t * .7 % 1; anel.scale.setScalar(.75 + p * .75); anel.material.opacity = .75 * (1 - p);
+    F.tick(parado ? 0 : t);
+  });
+
+  // Palco: seletor, tapete, print e fantasma em ação
+  const S = palco3d($('palco'), 11, 6.5, V(-1.2, 2.5, 12), V(0, -.15, 0)), M = criaFantasma();
+  const tapete = new THREE.Mesh(new THREE.BoxGeometry(9.4, .12, 4.4), new THREE.MeshLambertMaterial({ color: '#141c1a' })); tapete.position.y = -1.9; tapete.receiveShadow = true; S.s.add(tapete);
+  const borda = new THREE.LineSegments(new THREE.EdgesGeometry(tapete.geometry), new THREE.LineBasicMaterial({ color: '#3aab8d' })); borda.position.copy(tapete.position); S.s.add(borda);
+  const fant = new THREE.Group(); M.group.scale.setScalar(.6); fant.add(M.group); fant.position.set(-2.85, -.1, .9); S.s.add(fant);
+  const luzes = [-2.85, 1.4].map(x => { const h = deita(new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.6), halo('#ffffff', .22))); h.position.set(x, -1.82, .3); S.s.add(h); return h; });
+
+  const tela = new THREE.Group(); tela.position.set(1.45, .55, -.2); S.s.add(tela);
+  const caixa = new THREE.Mesh(new THREE.BoxGeometry(5.3, 3.4, .16), toonMat('#26312e')); tela.add(caixa);
+  const aro = new THREE.LineSegments(new THREE.EdgesGeometry(caixa.geometry), new THREE.LineBasicMaterial()); tela.add(aro);
+  const vidro = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' })); vidro.position.z = .085; tela.add(vidro);
+  const pe = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .8, 16), toonMat('#4a5753')); pe.position.set(1.45, -1.5, -.25); S.s.add(pe);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.8, .9, .1, 40), toonMat('#4a5753')); base.position.set(1.45, -1.8, -.2); S.s.add(base);
+  const foco = new THREE.Group(), fMat = new THREE.MeshBasicMaterial(), lados = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fMat); foco.add(m); return m; });
+  const veu = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true })); foco.add(veu); foco.position.z = .16; tela.add(foco);
+
+  const carrega = new THREE.TextureLoader();
+  P.forEach(p => { p.tex = carrega.load(`img/${p.id}.jpg`); p.tex.encoding = THREE.sRGBEncoding; p.tex.anisotropy = 8; const k = Math.min(5.1 / p.px[0], 3.2 / p.px[1]); p.tam = [p.px[0] * k, p.px[1] * k]; });
+
+  // Objeto de cada projeto na mão do fantasma
+  const objs = {};
+  { const g = objs.roman = new THREE.Group();
+    const preto = new THREE.MeshBasicMaterial({ color: new THREE.Color('#06231d').convertSRGBToLinear(), side: THREE.BackSide });
+    // Cada volume tem um contorno próprio um pouco maior, sem abrir nos cantos
+    const rolo = (a, b, alt, cor, x, y, z, deitado) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(a, b, alt, 32), toonMat(cor)), l = new THREE.Mesh(new THREE.CylinderGeometry(a + .025, b + .025, alt + .05, 32), preto), k = new THREE.Group(); m.receiveShadow = true; k.add(m, l); k.position.set(x, y, z); if (deitado) k.rotation.x = Math.PI / 2; g.add(k); };
+    const c = new THREE.Shape(), a = .4, b = .25, q = .08;
+    c.moveTo(-a + q, -b); c.lineTo(a - q, -b); c.quadraticCurveTo(a, -b, a, -b + q); c.lineTo(a, b - q); c.quadraticCurveTo(a, b, a - q, b); c.lineTo(-a + q, b); c.quadraticCurveTo(-a, b, -a, b - q); c.lineTo(-a, -b + q); c.quadraticCurveTo(-a, -b, -a + q, -b);
+    const corpo = chapaToon(c, .4, toonMat('#fcee0a')); corpo.position.z = -.2; g.add(corpo);
+    rolo(.17, .22, .3, '#26312e', -.08, 0, .34, true); rolo(.09, .09, .06, '#26312e', .24, .28, 0);
+    const o = new THREE.Mesh(new THREE.CircleGeometry(.125, 32), brilho('#02d7f2')); o.position.set(-.08, 0, .52); g.add(o);
+    const r = new THREE.Mesh(new THREE.CircleGeometry(.035, 20), brilho('#e8fdff')); r.position.set(-.13, .05, .525); g.add(r);
+    // Luz de gravação: acende e apaga aos poucos, sem sumir
+    g.rec = new THREE.Mesh(new THREE.SphereGeometry(.065, 18, 14), new THREE.MeshBasicMaterial()); g.rec.position.set(.24, .33, 0);
+    g.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo('#ff003c', 1).map, transparent: true, depthWrite: false })); g.aura.position.copy(g.rec.position); g.aura.scale.setScalar(.5); g.add(g.rec, g.aura); }
+  { const g = objs.turbo = new THREE.Group(), s = new THREE.Shape([[.1, .75], [-.42, -.08], [-.06, -.08], [-.16, -.75], [.42, .16], [.04, .16]].map(a => new THREE.Vector2(...a)));
+    const r = chapaToon(s, .18, toonMat('#22c55e')); r.position.z = -.09; g.add(r); }
+  { const g = objs.ward = new THREE.Group();
+    g.add(pecaToon(new THREE.CylinderGeometry(.07, .03, 1, 12), toonMat('#a8843a')));
+    for (const s of [-1, 1]) g.add(pecaToon(tuboToon([[0, .35, 0], [s * .3, .5, 0], [s * .36, .85, 0], [s * .2, 1.1, 0]], k => .07 * (1.1 - k)), toonMat('#c8a24a')));
+    g.olho = pecaToon(new THREE.SphereGeometry(.2, 24, 18), brilho('#35ffc8')); g.olho.position.y = .72; g.add(g.olho); }
+  Object.values(objs).forEach(o => S.s.add(o));
+  const riscos = [...Array(9)].map((_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.9, .025, .025), brilho('#22c55e')); m.position.set(0, -1.3 + i * .38, -1 + i % 3 * .45); S.s.add(m); return m; });
+  const area = deita(new THREE.Mesh(new THREE.RingGeometry(.95, 1, 72), new THREE.MeshBasicMaterial({ color: '#35ffc8', transparent: true, side: 2 }))); S.s.add(area);
+
+  let falta = 0, feito = true;
+  const pinta = () => {
+    const p = P[atual], c = new THREE.Color(p.cor);
+    vidro.material.map = p.tex; vidro.material.needsUpdate = true; vidro.scale.set(...p.tam, 1);
+    aro.material.color.copy(c); borda.material.color.copy(c).multiplyScalar(.6); fMat.color.copy(c).convertSRGBToLinear(); veu.material.color.copy(fMat.color); luzes.forEach(l => l.material.color.copy(c));
+    for (const k in objs) objs[k].visible = k === p.id;
+    riscos.forEach(r => r.visible = p.id === 'turbo'); area.visible = p.id === 'ward';
+  };
+  troca = () => { if (parado) pinta(); else { if (falta < Math.PI) falta += Math.PI * 2; feito = false; } };
+  pinta();
+
+  const q = [0, 0, 1, 1];
+  S.desenha((t, dt) => {
+    if (parado) t = 0;
+    falta = falta < .003 ? 0 : falta * Math.exp(-4.5 * dt); if (!feito && falta < 4.4) { pinta(); feito = true; }
+    const p = P[atual], id = P.find(x => objs[x.id].visible).id;
+    tela.rotation.y = -.24 + Math.sin(t * .7) * .07 - falta; tela.position.y = .55 + Math.sin(t * 1.3) * .04;
+
+    // Destaque desliza até a parte escolhida do print
+    const [x, y, w, h] = p.partes[parte][2], k = p.tam[0] / p.px[0], alvo = [(x + w / 2) * k - p.tam[0] / 2, p.tam[1] / 2 - (y + h / 2) * k, w * k, h * k];
+    alvo.forEach((a, i) => q[i] += (a - q[i]) * (parado ? 1 : 1 - Math.exp(-9 * dt)));
+    foco.position.x = q[0]; foco.position.y = q[1]; foco.visible = falta < 1.2; const g = .035;
+    lados[0].position.y = q[3] / 2; lados[1].position.y = -q[3] / 2; lados[2].position.x = -q[2] / 2; lados[3].position.x = q[2] / 2;
+    lados[0].scale.set(q[2] + g, g, 1); lados[1].scale.set(q[2] + g, g, 1); lados[2].scale.set(g, q[3] + g, 1); lados[3].scale.set(g, q[3] + g, 1);
+    veu.scale.set(q[2], q[3], 1); veu.material.opacity = .1 + .07 * Math.sin(t * 4);
+
+    // Cada projeto tem seu movimento
+    const o = objs[id]; let fy = -.1, rx = 0, ry = .3, rz = 0, fx = -2.85;
+    if (id === 'roman') { ry = .35 + Math.sin(t * 1.1) * .45; fy += Math.sin(t * 2) * .06; o.position.set(-2.85 + Math.sin(ry) * 1.75, -.55 + Math.sin(t * 2) * .06, .9 + Math.cos(ry) * 1.35); o.rotation.y = ry; const l = parado ? 1 : THREE.MathUtils.smoothstep(Math.sin(t * 4), -.5, .5); o.rec.material.color.setRGB(.16 + .84 * l, 0, .01 + .04 * l); o.aura.material.opacity = .75 * l; }
+    if (id === 'turbo') { rx = .22; rz = -.1 + Math.sin(t * 34) * .012; fy += Math.sin(t * 5) * .09; fx += Math.sin(t * 27) * .02; o.position.set(-1.6, 1.75 + Math.sin(t * 3) * .1, 1.2); o.rotation.y = t * 3.4 + .3; riscos.forEach((r, i) => r.position.x = -1.75 - (t * (4 + i % 4) + i * 1.7) % 3.4); }
+    if (id === 'ward') { const c = parado ? .5 : t % 2.2 / 2.2, s = Math.abs(Math.sin(c * Math.PI * 2)); fy += s * .38; rz = Math.sin(c * Math.PI * 2) * .1; o.position.set(-1.05, -1.3, 1.5); o.olho.scale.setScalar(1 + .12 * Math.sin(t * 4)); area.position.set(-1.05, -1.8, 1.5); area.scale.setScalar(.2 + c * 1.6); area.material.opacity = 1 - c; }
+    fant.position.set(fx, fy, .9); fant.rotation.set(rx, ry + falta, rz);
+    M.tick(id === 'turbo' ? t * 2.2 : t);
+  });
+} catch (e) {
+  console.error(e);
+  // Sem WebGL: mostra o desenho original e o print
+  const i = new Image(); i.src = 'img/fantasma.png'; i.alt = 'Fantasma de capa verde'; i.id = 'fant'; i.style.objectFit = 'contain'; $('fant').replaceWith(i); const t = new Image(); t.id = 'palco-img'; troca = () => { t.src = `img/${P[atual].id}.jpg`; t.alt = `Print do ${P[atual].nome}`; }; troca(); $('palco').replaceWith(t);
+}
+}

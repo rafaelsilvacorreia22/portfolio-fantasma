@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://portfolio-rafaelcorreia.pages.dev/sitemap.xml
