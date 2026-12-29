@@ -4,21 +4,18 @@ const LINKS = { roman: 'https://github.com/rafaelsilvacorreia22/portfolio-fantas
 
 const P = [
   { id: 'roman', nome: 'ROMAN', cor: '#fcee0a', px: [1280, 800], ic: '<img class="ic" src="img/roman-icon.png" alt="">',
-    frase: 'Gravador de clipes que fica rodando em segundo plano. Aconteceu a jogada? Alt+F10 salva os últimos segundos.',
     bt: 'Baixar o ROMAN', req: 'ROMAN 1.0, ZIP de 249 MB. Windows 10 ou 11, 64 bits.',
     partes: [['Clipe na hora', 'Alt+F10 ou o botão amarelo guardam o que acabou de acontecer.', [918, 12, 344, 40]],
       ['Uma pasta por jogo', 'Os clipes se separam sozinhos por jogo.', [238, 78, 1014, 198]],
       ['Auto-clipe e comando de voz', 'Ligue no menu do app e ele salva quando você grita, ri ou diz “clipa isso”.', [5, 118, 208, 70]]] },
   { id: 'turbo', nome: 'TurboFPS', cor: '#22c55e', px: [878, 582], ic: '<svg class="ic" aria-hidden="true"><use href="#raio"/></svg>',
-    frase: 'Booster de FPS para Windows. O jogo abriu, o boost liga. O jogo fechou, a energia volta ao que era.',
     bt: 'Baixar o TurboFPS', req: 'Um único .exe, sem instalação. Windows 10 ou 11, pede administrador.',
     partes: [['Boost num clique', 'Energia no máximo e o jogo em prioridade Alta.', [22, 75, 406, 174]],
       ['Seus jogos na lista', 'Adicione o .exe uma vez e o boost automático cuida do resto.', [22, 263, 406, 298]],
       ['Otimizações que dá para desfazer', 'Modo de Jogo, Game DVR e prioridade de GPU. Desmarcou, voltou.', [460, 377, 386, 46]],
       ['FPS na tela', 'Contador no canto enquanto você joga.', [460, 137, 386, 46]],
-      ['Placa de vídeo', 'Diagnóstico do PC e ajustes do driver para placas AMD.', [449, 510, 200, 52]]] },
+      ['Placa de vídeo', 'Diagnóstico do PC e ajustes do driver. Os ajustes são só para AMD, no momento.', [449, 510, 200, 52]]] },
   { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1280, 430], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
-    frase: 'Bot que leva as novidades do League of Legends direto para o Discord: notas de patch, notícias oficiais e skins, em português.',
     bt: 'Conhecer o WARD', url: 'https://wardbot.com.br/?ref=portfolio', req: 'Grátis. Você escolhe o canal de cada aviso num painel, sem código.',
     partes: [['Notas de patch', 'Saiu patch, o resumo oficial chega no canal, em português.', [40, 24, 388, 382]],
       ['Notícias oficiais', 'CBLOL, atualizações e comunicados, direto do site da Riot.', [446, 24, 388, 382]],
@@ -38,7 +35,7 @@ const mostra = () => {
   $('vitrine').style.setProperty('--ac', p.cor);
   [...$('sel').children].forEach((b, i) => { b.setAttribute('aria-selected', i === atual); b.tabIndex = i === atual ? 0 : -1; });
   $('info').setAttribute('aria-labelledby', 'aba-' + p.id);
-  $('info').innerHTML = `<div><h3>${p.nome}</h3><p>${p.frase}</p>${botao(p)}${LINKS[p.id] ? `<p class="dica copiado" role="status"></p><p class="dica">${celular ? 'Este app é para Windows. ' : ''}${p.req} <a href="#abrir-${p.id}">Veja como abrir</a></p>` : ''}</div><div class="partes">${p.partes.map((x, i) => `<button id="parte-${i}" data-p="${i}" ${sem3d ? 'disabled' : `aria-pressed="${i === parte}"`}><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div>`;
+  $('info').innerHTML = `<div><h3>${p.nome}</h3>${botao(p)}${LINKS[p.id] ? `<p class="dica copiado" role="status"></p><p class="dica">${celular ? 'Este app é para Windows. ' : ''}${p.req} <a href="#abrir-${p.id}">Veja como abrir</a></p>` : ''}</div><div class="partes">${p.partes.map((x, i) => `<button id="parte-${i}" data-p="${i}" ${sem3d ? 'disabled' : `aria-pressed="${i === parte}"`}><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div>`;
 };
 const escolhe = i => { atual = (i + P.length) % P.length; parte = 0; mostra(); troca(); };
 mostra();
@@ -105,7 +102,7 @@ try {
     item.rotation.y = giro; item.position.y = parado ? 0 : Math.sin(t * 2) * .13;
     const p = parado ? 0 : t * .7 % 1; anel.scale.setScalar(.75 + p * .75); anel.material.opacity = .75 * (1 - p);
     F.tick(parado ? 0 : t);
-    if (!surgiu) { surgiu = true; requestAnimationFrame(() => cv.classList.add('pronto')); }
+    if (!surgiu) { surgiu = true; requestAnimationFrame(() => { cv.classList.add('pronto'); $('esboco').classList.add('sai'); }); }
   });
 
   // Palco: seletor, tapete, print e fantasma em ação
@@ -189,7 +186,7 @@ try {
 } catch (e) {
   console.error(e);
   // Sem WebGL: mostra o desenho original e o print, sem a dica de girar nem destaques clicáveis
-  $('dica-giro').remove(); sem3d = true; mostra();
+  $('dica-giro').remove(); $('esboco').remove(); sem3d = true; mostra();
   const i = new Image(); i.src = 'img/fantasma.png'; i.alt = 'Fantasma de capa verde'; i.id = 'fant'; i.className = 'pronto'; i.style.objectFit = 'contain'; $('fant').replaceWith(i); const t = new Image(); t.id = 'palco-img'; troca = () => { t.src = `img/${P[atual].id}.jpg`; t.alt = `Print do ${P[atual].nome}`; }; troca(); $('palco').replaceWith(t);
 }
 }
