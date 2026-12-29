@@ -15,11 +15,11 @@ const P = [
       ['Otimizações que dá para desfazer', 'Modo de Jogo, Game DVR e prioridade de GPU. Desmarcou, voltou.', [460, 377, 386, 46]],
       ['FPS na tela', 'Contador no canto enquanto você joga.', [460, 137, 386, 46]],
       ['Placa de vídeo', 'Diagnóstico do PC e ajustes do driver. Os ajustes são só para AMD, no momento.', [449, 510, 200, 52]]] },
-  { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1280, 430], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
+  { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1532, 540], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
     bt: 'Conhecer o WARD', url: 'https://wardbot.com.br/?ref=portfolio', req: 'Grátis. Você escolhe o canal de cada aviso num painel, sem código.',
-    partes: [['Notas de patch', 'Saiu patch, o resumo oficial chega no canal, em português.', [40, 24, 388, 382]],
-      ['Notícias oficiais', 'CBLOL, atualizações e comunicados, direto do site da Riot.', [446, 24, 388, 382]],
-      ['Skins novas e em promoção', 'As que chegaram e as em promoção, com preço e data de fim da oferta.', [852, 24, 388, 382]]] }
+    partes: [['Notas de patch', 'Saiu patch, o resumo oficial chega no canal, em português.', [16, 18, 531, 426]],
+      ['Notícias oficiais', 'CBLOL, atualizações e comunicados, direto do site da Riot.', [567, 18, 531, 451]],
+      ['Skins novas e em promoção', 'As que chegaram e as em promoção, com preço e data de fim da oferta.', [1118, 18, 397, 504]]] }
 ];
 const $ = i => document.getElementById(i), parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.documentElement.classList.remove('sem-js');
