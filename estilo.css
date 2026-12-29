@@ -81,7 +81,9 @@ h1 span{display:block;color:#6f7f7a}
 #lupa img{max-width:min(1280px,96vw);max-height:88dvh;border-radius:10px}
 #lupa button{position:fixed;top:14px;right:14px;z-index:1}
 @media(max-width:860px){#lupa[open]{place-items:center start}#lupa img{max-width:none;width:auto;height:min(62dvh,620px)}}
-.sem-js #vitrine,.sem-js #dica-giro{display:none}.sem-js #fant{background:url(img/fantasma.png) center/contain no-repeat}
+.sem-js #vitrine,.sem-js #dica-giro{display:none}
+/* O fantasma só aparece quando o 3D desenha o primeiro quadro */
+#fant{opacity:0;transition:opacity 1.6s ease-out}#fant.pronto{opacity:1}
 
 /* Página Sobre mim */
 .sobre{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px 64px;align-items:center;margin-top:28px;padding:clamp(28px,5vw,64px);border-radius:32px;background:linear-gradient(100deg,#bcd9cf,#e9edec 60%)}
@@ -117,4 +119,4 @@ footer img{width:110px;margin:-16px 0}
  #dica-giro{top:12px;right:16px;bottom:auto}
 }
 @media(max-width:460px){.nums{gap:14px 20px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.foto{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.foto,#fant{transition:none}}

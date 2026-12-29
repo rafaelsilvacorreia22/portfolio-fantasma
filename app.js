@@ -86,17 +86,18 @@ try {
   const chao = deita(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), halo('#0f5a45', .5))); chao.position.y = -2.75; H.s.add(chao);
   const anel = deita(new THREE.Mesh(new THREE.RingGeometry(1.75, 1.85, 72), new THREE.MeshBasicMaterial({ color: '#0fae86', transparent: true, side: 2 }))); anel.position.y = -2.72; H.s.add(anel);
   const piso = deita(new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ color: '#0b3d2f', opacity: .22 }))); piso.position.y = -2.74; piso.receiveShadow = true; H.s.add(piso);
-  let giro = .45, vel = 0, pega = null, andou = 0, ultimo = 0;
+  let giro = .45, vel = 0, pega = null, andou = 0, ultimo = 0, surgiu = false;
   const cv = $('fant');
   cv.onpointerdown = e => { pega = e.clientX; andou = 0; $('dica-giro').classList.add('sumiu'); cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (pega === null) return; const d = e.clientX - pega; pega = e.clientX; andou += Math.abs(d); giro += d * .011; vel = d * .3; ultimo = e.timeStamp; };
   cv.onpointerup = e => { if (pega !== null) { if (andou < 5) vel = 16; else if (e.timeStamp - ultimo > 80) vel = 0; } pega = null; };
   cv.onpointercancel = () => pega = null;
   H.desenha((t, dt) => {
-    if (pega === null) { giro += ((parado ? 0 : 1.7) + vel) * dt; vel *= Math.exp(-2.2 * dt); }
+    if (pega === null) { giro += ((parado ? 0 : .75) + vel) * dt; vel *= Math.exp(-2.2 * dt); }
     item.rotation.y = giro; item.position.y = parado ? 0 : Math.sin(t * 2) * .13;
     const p = parado ? 0 : t * .7 % 1; anel.scale.setScalar(.75 + p * .75); anel.material.opacity = .75 * (1 - p);
     F.tick(parado ? 0 : t);
+    if (!surgiu) { surgiu = true; requestAnimationFrame(() => cv.classList.add('pronto')); }
   });
 
   // Palco: seletor, tapete, print e fantasma em ação
@@ -180,6 +181,6 @@ try {
 } catch (e) {
   console.error(e);
   // Sem WebGL: mostra o desenho original e o print
-  const i = new Image(); i.src = 'img/fantasma.png'; i.alt = 'Fantasma de capa verde'; i.id = 'fant'; i.style.objectFit = 'contain'; $('fant').replaceWith(i); const t = new Image(); t.id = 'palco-img'; troca = () => { t.src = `img/${P[atual].id}.jpg`; t.alt = `Print do ${P[atual].nome}`; }; troca(); $('palco').replaceWith(t);
+  const i = new Image(); i.src = 'img/fantasma.png'; i.alt = 'Fantasma de capa verde'; i.id = 'fant'; i.className = 'pronto'; i.style.objectFit = 'contain'; $('fant').replaceWith(i); const t = new Image(); t.id = 'palco-img'; troca = () => { t.src = `img/${P[atual].id}.jpg`; t.alt = `Print do ${P[atual].nome}`; }; troca(); $('palco').replaceWith(t);
 }
 }
