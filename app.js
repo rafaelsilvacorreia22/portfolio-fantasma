@@ -8,7 +8,7 @@ const P = [
     bt: 'Baixar o ROMAN', req: 'ROMAN 1.0, ZIP de 249 MB. Windows 10 ou 11, 64 bits.',
     partes: [['Clipe na hora', 'Alt+F10 ou o botão amarelo guardam o que acabou de acontecer.', [918, 12, 344, 40]],
       ['Uma pasta por jogo', 'Os clipes se separam sozinhos por jogo.', [238, 78, 1014, 198]],
-      ['Auto-clipe e comando de voz', 'Ligue nas configurações e ele salva quando você grita, ri ou diz “clipa isso”.', [5, 118, 208, 70]]] },
+      ['Auto-clipe e comando de voz', 'Ligue no menu do app e ele salva quando você grita, ri ou diz “clipa isso”.', [5, 118, 208, 70]]] },
   { id: 'turbo', nome: 'TurboFPS', cor: '#22c55e', px: [878, 582], ic: '<svg class="ic" aria-hidden="true"><use href="#raio"/></svg>',
     frase: 'Booster de FPS para Windows. O jogo abriu, o boost liga. O jogo fechou, a energia volta ao que era.',
     bt: 'Baixar o TurboFPS', req: 'Um único .exe, sem instalação. Windows 10 ou 11, pede administrador.',
@@ -17,32 +17,36 @@ const P = [
       ['Otimizações que dá para desfazer', 'Modo de Jogo, Game DVR e prioridade de GPU. Desmarcou, voltou.', [460, 377, 386, 46]],
       ['FPS na tela', 'Contador no canto enquanto você joga.', [460, 137, 386, 46]],
       ['Placa de vídeo', 'Diagnóstico do PC e ajustes do driver para placas AMD.', [449, 510, 200, 52]]] },
-  { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1280, 590], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
+  { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1280, 430], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
     frase: 'Bot que leva as novidades do League of Legends direto para o Discord: notas de patch, notícias oficiais e skins, em português.',
     bt: 'Conhecer o WARD', url: 'https://wardbot.com.br/?ref=portfolio', req: 'Grátis. Você escolhe o canal de cada aviso num painel, sem código.',
-    partes: [['Notas de patch', 'Saiu patch, o resumo oficial chega no canal, em português.', [40, 164, 388, 382]],
-      ['Notícias oficiais', 'CBLOL, atualizações e comunicados, direto do site da Riot.', [446, 164, 388, 382]],
-      ['Skins novas e em promoção', 'As que chegaram e as da semana, com preço e data de fim.', [852, 164, 388, 382]]] }
+    partes: [['Notas de patch', 'Saiu patch, o resumo oficial chega no canal, em português.', [40, 24, 388, 382]],
+      ['Notícias oficiais', 'CBLOL, atualizações e comunicados, direto do site da Riot.', [446, 24, 388, 382]],
+      ['Skins novas e em promoção', 'As que chegaram e as em promoção, com preço e data de fim da oferta.', [852, 24, 388, 382]]] }
 ];
 const $ = i => document.getElementById(i), parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.documentElement.classList.remove('sem-js');
-// No palco, quem não tem download leva ao próprio cartão
-const botao = p => `<div class="bts">${LINKS[p.id] ? `<a class="bt p" href="${LINKS[p.id]}">${p.bt}</a>` : `<a class="bt p" href="#${p.id}">Ver detalhes</a>`}<a class="bt ampliar" href="img/${p.id}.jpg" data-amplia>Ampliar print</a></div>`;
+$('ver').href = '#vitrine';
+const celular = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+// No palco, quem não tem download leva ao próprio cartão. No celular, o app de Windows vira link para copiar
+const botao = p => `<div class="bts">${LINKS[p.id] ? celular ? `<button class="bt p" data-copia="${p.id}">Copiar link para abrir no PC</button>` : `<a class="bt p" href="${LINKS[p.id]}">${p.bt}</a>` : `<a class="bt p" href="#${p.id}">Ver detalhes</a>`}<a class="bt ampliar" href="img/${p.id}.jpg" data-amplia>Ampliar print</a></div>`;
 
-let atual = 0, parte = 0, troca = () => {};
+let atual = 0, parte = 0, sem3d = false, troca = () => {};
 $('sel').innerHTML = P.map((p, i) => `<button role="tab" aria-controls="info" id="aba-${p.id}" data-i="${i}">${p.ic}${p.nome}</button>`).join('');
 const mostra = () => {
   const p = P[atual];
   $('vitrine').style.setProperty('--ac', p.cor);
   [...$('sel').children].forEach((b, i) => { b.setAttribute('aria-selected', i === atual); b.tabIndex = i === atual ? 0 : -1; });
   $('info').setAttribute('aria-labelledby', 'aba-' + p.id);
-  $('info').innerHTML = `<div><h3>${p.nome}</h3><p>${p.frase}</p>${botao(p)}${LINKS[p.id] ? `<p class="dica">${p.req} <a href="#abrir-${p.id}">Veja como abrir</a></p>` : ''}</div><div class="partes">${p.partes.map((x, i) => `<button id="parte-${i}" data-p="${i}" aria-pressed="${i === parte}"><b>${x[0]}</b>${x[1]}</button>`).join('')}</div>`;
+  $('info').innerHTML = `<div><h3>${p.nome}</h3><p>${p.frase}</p>${botao(p)}${LINKS[p.id] ? `<p class="dica copiado" role="status"></p><p class="dica">${celular ? 'Este app é para Windows. ' : ''}${p.req} <a href="#abrir-${p.id}">Veja como abrir</a></p>` : ''}</div><div class="partes">${p.partes.map((x, i) => `<button id="parte-${i}" data-p="${i}" ${sem3d ? 'disabled' : `aria-pressed="${i === parte}"`}><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div>`;
 };
 const escolhe = i => { atual = (i + P.length) % P.length; parte = 0; mostra(); troca(); };
 mostra();
 $('sel').onclick = e => { const b = e.target.closest('button'); if (b) escolhe(+b.dataset.i); };
 $('sel').onkeydown = e => { const d = { ArrowRight: atual + 1, ArrowLeft: atual - 1, Home: 0, End: P.length - 1 }[e.key]; if (d !== undefined) { e.preventDefault(); escolhe(d); $('sel').children[atual].focus(); } };
-$('info').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { parte = +b.dataset.p; document.querySelectorAll('[data-p]').forEach((x, i) => x.setAttribute('aria-pressed', i === parte)); } });
+$('info').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { parte = +b.dataset.p; document.querySelectorAll('[data-p]').forEach((x, i) => x.setAttribute('aria-pressed', i === parte));
+  // Em tela estreita os destaques ficam embaixo: volta ao palco se ele saiu da vista
+  const p = $('palco'); if (p && matchMedia('(max-width:860px)').matches && p.getBoundingClientRect().top < 0) p.scrollIntoView(); } });
 
 // Print em tela cheia: sem JavaScript, o link abre a imagem direto
 const lupa = $('lupa'), abre = (src, alt) => { const i = lupa.querySelector('img'); i.src = src; i.alt = alt; lupa.showModal(); };
@@ -50,8 +54,12 @@ document.addEventListener('click', e => { const f = e.target.closest('.foto,[dat
 lupa.addEventListener('click', e => { if (e.target.tagName !== 'IMG') lupa.close(); });
 
 // No celular: avisa que o app é de Windows e deixa copiar o link
-if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelectorAll('.celular').forEach(c => { c.hidden = false; c.nextElementSibling.classList.remove('p'); });
-document.querySelectorAll('[data-copia]').forEach(b => b.onclick = async () => { const s = b.nextElementSibling, u = location.origin + '/#' + b.closest('.proj').id; try { await navigator.clipboard.writeText(u); s.textContent = 'Link copiado.'; } catch { s.textContent = u; } });
+if (celular) document.querySelectorAll('.celular').forEach(c => { c.hidden = false; c.nextElementSibling.classList.remove('p'); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copia]'); if (!b) return;
+  const id = b.dataset.copia || b.closest('.proj').id, s = b.dataset.copia ? $('info').querySelector('.copiado') : b.nextElementSibling, u = location.origin + '/#' + id;
+  try { await navigator.clipboard.writeText(u); s.textContent = 'Link copiado.'; } catch { s.textContent = u; }
+});
 
 // ---------- 3D ----------
 const palco3d = (cv, larg, alt, olho, mira) => {
@@ -180,7 +188,8 @@ try {
   });
 } catch (e) {
   console.error(e);
-  // Sem WebGL: mostra o desenho original e o print
+  // Sem WebGL: mostra o desenho original e o print, sem a dica de girar nem destaques clicáveis
+  $('dica-giro').remove(); sem3d = true; mostra();
   const i = new Image(); i.src = 'img/fantasma.png'; i.alt = 'Fantasma de capa verde'; i.id = 'fant'; i.className = 'pronto'; i.style.objectFit = 'contain'; $('fant').replaceWith(i); const t = new Image(); t.id = 'palco-img'; troca = () => { t.src = `img/${P[atual].id}.jpg`; t.alt = `Print do ${P[atual].nome}`; }; troca(); $('palco').replaceWith(t);
 }
 }

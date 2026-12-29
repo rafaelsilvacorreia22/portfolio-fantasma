@@ -9,7 +9,7 @@ a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
 [aria-current=page]{font-weight:600}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-#vitrine :focus-visible,footer :focus-visible{outline-color:#fff}
+#vitrine :focus-visible,footer :focus-visible,#lupa :focus-visible{outline-color:#fff}
 .w{width:min(1240px,100% - 32px);margin-inline:auto}
 .bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid #cdd4d2;background:#fff;font-weight:600;font-size:15px;text-decoration:none}
 .bt.p{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -53,6 +53,7 @@ h1 span{display:block;color:#6f7f7a}
 .partes{display:grid;gap:8px}
 .partes button{text-align:left;padding:13px 18px;border-radius:12px;border:1px solid #2b3835;background:#121918;color:#bccac5;font-size:15px;line-height:1.45}
 .partes b{display:block;color:#fff;font-size:16px}
+.partes [disabled]{cursor:default}.info .copiado{color:var(--ac)}.copiado:empty{display:none}
 .partes [aria-pressed=true]{border-color:var(--ac);background:#1a2321}
 
 #projetos{padding:84px 0 40px;overflow-x:clip}
@@ -75,13 +76,13 @@ h1 span{display:block;color:#6f7f7a}
 .req{font-size:14px;color:var(--mut);margin-top:12px!important}
 .ampliar{background:none;color:#fff;border-color:#4a5a55}
 .celular{display:grid;gap:8px;justify-items:start;padding:14px 18px;margin-bottom:14px;border-radius:12px;border:1px solid var(--teal);background:#fff;font-size:15px}.celular[hidden]{display:none}.celular span:empty{display:none}
-#lupa{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto}
+#lupa{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto;padding:74px 0 20px}
 #lupa[open]{display:grid;place-items:center}
 #lupa::backdrop{background:#070b0aeb}
-#lupa img{max-width:min(1280px,96vw);max-height:88dvh;border-radius:10px}
+#lupa img{max-width:min(1280px,96vw);max-height:calc(100dvh - 94px);border-radius:10px}
 #lupa button{position:fixed;top:14px;right:14px;z-index:1}
 @media(max-width:860px){#lupa[open]{place-items:center start}#lupa img{max-width:none;width:auto;height:min(62dvh,620px)}}
-.sem-js #vitrine,.sem-js #dica-giro{display:none}
+.sem-js #vitrine,.sem-js #dica-giro,.sem-js nav [href="#vitrine"]{display:none}
 /* O fantasma só aparece quando o 3D desenha o primeiro quadro */
 #fant{opacity:0;transition:opacity 1.6s ease-out}#fant.pronto{opacity:1}
 
@@ -112,11 +113,13 @@ footer img{width:110px;margin:-16px 0}
  .heroi>div.txt{width:auto}
  .heroi{margin-bottom:44px}
  .info,.proj{grid-template-columns:minmax(0,1fr)}
+ /* Destaques colados no palco, para ver o efeito ao tocar */
+ .partes{order:-1}.partes button{padding:10px 16px;min-height:46px}.partes [aria-pressed=false] span{display:none}
  .proj:nth-of-type(even) .cena{order:0}
  .proj{padding:32px 0}
  .cena .b,.cena:hover .b{right:12%;transform:rotateY(22deg) rotateX(6deg) translateZ(40px)}
  footer .bts{margin-left:0}
  #dica-giro{top:12px;right:16px;bottom:auto}
 }
-@media(max-width:460px){.nums{gap:14px 20px}}
+@media(max-width:460px){.nums{display:grid;grid-template-columns:repeat(3,auto);gap:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.foto,#fant{transition:none}}
