@@ -21,8 +21,21 @@
         float beira = 1. - clamp(dot(olhar, normal), 0., 1.);
         gl_FragColor.rgb *= mix(1., mix(.62, 1.06, smoothstep(-2.3, 1.4, vAlt)), uGrad);
         gl_FragColor.rgb += (diffuseColor.rgb * .7 + .3) * uRim * smoothstep(.55, .8, beira) * smoothstep(-.3, .6, normal.y + normal.x * .5);
-        float refl = dot(normal, normalize(vec3(-.35, .55, .75)));
-        gl_FragColor.rgb += uMetal * (smoothstep(.93, .96, refl) + .35 * smoothstep(.05, .0, abs(refl - .72)));
+        // Prata polida: reflete um estúdio imaginário (chão, horizonte escuro, faixa de luz, teto)
+        if (uMetal > 0.) {
+          vec3 rf = reflect(-olhar, normal);
+          float h = rf.y + rf.x * .3 + vAlt * .35;
+          float p = mix(.2, .5, smoothstep(-1., -.5, h));
+          p = mix(p, .15, smoothstep(-.5, -.34, h));
+          p = mix(p, .58, smoothstep(-.3, -.12, h));
+          p = mix(p, .95, smoothstep(.08, .22, h));
+          p = mix(p, .42, smoothstep(.34, .6, h));
+          p = mix(p, .8, smoothstep(.75, 1., h));
+          float luzAqui = clamp(dot(gl_FragColor.rgb, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), .01), .5, 1.05);
+          vec3 prata = p * luzAqui * mix(vec3(.9, .95, 1.), vec3(1.), p);
+          prata += .9 * smoothstep(.955, .985, dot(normal, normalize(vec3(-.35, .55, .75))));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, prata, uMetal);
+        }
         #include <tonemapping_fragment>`);
     };
     return m;
@@ -155,8 +168,8 @@
     const r = new T.Shape([[0, 0], [.12, .02], [.16, .3], [.24, .3], [.42, -.02], [.58, .04], [.38, .34], [.52, .5], [.46, .82], [.08, .74], [-.18, .56], [-.12, .46], [.06, .5]].map(p => new T.Vector2(...p)));
     r.holes.push(new T.Path([[.17, .42], [.32, .45], [.36, .66], [.17, .62]].map(p => new T.Vector2(...p))));
     const g = new T.Group();
-    g.add(chapa(r, .1, toon(C.metal, T.FrontSide, { metal: .5 })));
-    g.add(peca(tubo([[-.14, .5, .05], [-.02, .3, .05], [.02, .1, .05], [-.08, -.06, .05], [-.24, .02, .05]], k => .055 * (1.1 - k * .8)), toon(C.metal, T.FrontSide, { metal: .5 })));
+    g.add(chapa(r, .1, toon(C.metal, T.FrontSide, { metal: 1 })));
+    g.add(peca(tubo([[-.14, .5, .05], [-.02, .3, .05], [.02, .1, .05], [-.08, -.06, .05], [-.24, .02, .05]], k => .055 * (1.1 - k * .8)), toon(C.metal, T.FrontSide, { metal: 1 })));
     return g;
   };
 
@@ -201,12 +214,12 @@
     for (const s of [-1, 1]) {
       G.add(peca(tubo(ys.map(y => ponto(s, y)), k => (.06 + .05 * Math.sin(k * PI)) * passo(-.02, .12, k), 1, 80), toon(C.teal), LINHA_FINA));
       // Dobra do pano até a argola
-      G.add(peca(tubo([[s * 1.12, .3, .3], [s * .95, .14, .62], [s * .72, .04, .78], [s * .5, .02, .84]], k => (.2 - .1 * k) * passo(-.03, .22, k), .6), toon(C.teal), LINHA_FINA));
-      const anel = peca(new T.TorusGeometry(.2, .045, 12, 36), toon(C.metal, T.FrontSide, { metal: .5 })); anel.position.set(s * .36, 0, .9); anel.rotation.y = s * .25; G.add(anel);
-      const conta = peca(new T.SphereGeometry(.045, 14, 10), toon(C.metal, T.FrontSide, { metal: .5 })); conta.position.set(s * .13, -.02, .95); G.add(conta);
+      G.add(peca(tubo([[s * 1.12, .3, .3], [s * .95, .14, .62], [s * .76, .04, .76], [s * .58, .02, .79]], k => (.2 - .1 * k) * passo(-.03, .22, k) * Math.sqrt(Math.max(.02, 1 - Math.max(0, (k - .82) / .18) ** 2)), .6), toon(C.teal), LINHA_FINA));
+      const anel = peca(new T.TorusGeometry(.2, .045, 12, 36), toon(C.metal, T.FrontSide, { metal: 1 })); anel.position.set(s * .36, 0, .9); anel.rotation.y = s * .25; G.add(anel);
+      const conta = peca(new T.SphereGeometry(.045, 14, 10), toon(C.metal, T.FrontSide, { metal: 1 })); conta.position.set(s * .13, -.02, .95); G.add(conta);
     }
     const bico = new T.Mesh(new T.SphereGeometry(.036, 16, 12), toon(C.teal)); bico.position.set(0, 2.185, .015); G.add(bico);
-    const elo = peca(new T.CylinderGeometry(.032, .032, .18, 12), toon(C.teal)); elo.rotation.z = PI / 2; elo.position.set(0, -.02, .95); G.add(elo);
+    const elo = peca(new T.CylinderGeometry(.032, .032, .18, 20), toon(C.metal, T.FrontSide, { metal: 1 })); elo.rotation.z = PI / 2; elo.position.set(0, -.02, .95); G.add(elo);
 
     // Capa com pontas compridas, balançando
     const capa = malha(96, 26, (u, v, p, t) => {
