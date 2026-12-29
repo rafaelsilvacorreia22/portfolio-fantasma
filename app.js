@@ -1,55 +1,58 @@
 {
-// ▼ Cole aqui os links públicos de download
+// Links de download do palco. Os dos cartões ficam no index.html.
 const LINKS = { roman: 'https://github.com/rafaelsilvacorreia22/portfolio-fantasma/releases/download/v1.0.0/ROMAN-1.0.zip', turbo: 'https://github.com/rafaelsilvacorreia22/portfolio-fantasma/releases/download/v1.0.0/TurboFPS.exe' };
-
-const NOTAS = 'https://github.com/rafaelsilvacorreia22/portfolio-fantasma/releases/tag/v1.0.0';
-const AZUL = 'Se aparecer “O Windows protegeu o computador”, clique em “Mais informações” e em “Executar assim mesmo”. O aviso aparece porque o app não tem assinatura digital paga.';
 
 const P = [
   { id: 'roman', nome: 'ROMAN', cor: '#fcee0a', px: [1280, 800], ic: '<img class="ic" src="img/roman-icon.png" alt="">',
     frase: 'Gravador de clipes que fica rodando em segundo plano. Aconteceu a jogada? Alt+F10 salva os últimos segundos.',
-    bt: 'Baixar o ROMAN', req: 'ROMAN 1.0, ZIP de 249 MB. Windows 10 ou 11, 64 bits.', b: 'img/roman2.jpg',
-    abrir: ['Extraia o .zip inteiro numa pasta. Não abra de dentro do .zip.', 'Dê dois cliques em ROMAN.exe. ' + AZUL, 'Fechar a janela não fecha o ROMAN: ele continua perto do relógio.'], altB: 'Tela de auto-clipe do ROMAN',
+    bt: 'Baixar o ROMAN', req: 'ROMAN 1.0, ZIP de 249 MB. Windows 10 ou 11, 64 bits.',
     partes: [['Clipe na hora', 'Alt+F10 ou o botão amarelo guardam o que acabou de acontecer.', [918, 12, 344, 40]],
       ['Uma pasta por jogo', 'Os clipes se separam sozinhos por jogo.', [238, 78, 1014, 198]],
       ['Auto-clipe e comando de voz', 'Ligue nas configurações e ele salva quando você grita, ri ou diz “clipa isso”.', [5, 118, 208, 70]]] },
   { id: 'turbo', nome: 'TurboFPS', cor: '#22c55e', px: [878, 582], ic: '<svg class="ic" aria-hidden="true"><use href="#raio"/></svg>',
     frase: 'Booster de FPS para Windows. O jogo abriu, o boost liga. O jogo fechou, a energia volta ao que era.',
     bt: 'Baixar o TurboFPS', req: 'Um único .exe, sem instalação. Windows 10 ou 11, pede administrador.',
-    abrir: ['Dê dois cliques em TurboFPS.exe e aceite o pedido de administrador.', AZUL, 'Fechar a janela não fecha o TurboFPS: ele continua no raio verde perto do relógio.'],
     partes: [['Boost num clique', 'Energia no máximo e o jogo em prioridade Alta.', [22, 75, 406, 174]],
       ['Seus jogos na lista', 'Adicione o .exe uma vez e o boost automático cuida do resto.', [22, 263, 406, 298]],
-      ['Otimizações que dá para desfazer', 'Modo de Jogo, Game DVR e prioridade de GPU. Desmarcou, voltou.', [460, 377, 386, 46]]] },
-  { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1280, 808], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
-    frase: 'Bot de Discord de LoL e Wild Rift em português. Traz a build do meta e avisa de patch, notícias e skins.',
-    bt: 'Adicionar ao Discord', url: 'https://wardbot.com.br/convidar', req: 'Grátis e configurado por um painel, sem código.', b: 'img/ward2.jpg', altB: 'Página inicial do site do WARD',
-    partes: [['/build com a ordem de compra', 'Itens, botas e opções finais do patch atual.', [135, 481, 1010, 253]],
-      ['Taxa de vitória do campeão', 'Rota, tier e número de partidas, com dados do OP.GG.', [135, 138, 1010, 273]],
-      ['Normal, ARAM e counters', 'Troque o modo e veja contra quem o campeão sofre.', [850, 280, 268, 102]]] }
+      ['Otimizações que dá para desfazer', 'Modo de Jogo, Game DVR e prioridade de GPU. Desmarcou, voltou.', [460, 377, 386, 46]],
+      ['FPS na tela', 'Contador no canto enquanto você joga.', [460, 137, 386, 46]],
+      ['Placa de vídeo', 'Diagnóstico do PC e ajustes do driver para placas AMD.', [449, 510, 200, 52]]] },
+  { id: 'ward', nome: 'WARD', cor: '#35d0ae', px: [1280, 590], ic: '<img class="ic" src="img/ward-icon.webp" alt="">',
+    frase: 'Bot que leva as novidades do League of Legends direto para o Discord: notas de patch, notícias oficiais e skins, em português.',
+    bt: 'Conhecer o WARD', url: 'https://wardbot.com.br/?ref=portfolio', req: 'Grátis. Você escolhe o canal de cada aviso num painel, sem código.',
+    partes: [['Notas de patch', 'Saiu patch, o resumo oficial chega no canal, em português.', [40, 164, 388, 382]],
+      ['Notícias oficiais', 'CBLOL, atualizações e comunicados, direto do site da Riot.', [446, 164, 388, 382]],
+      ['Skins novas e em promoção', 'As que chegaram e as da semana, com preço e data de fim.', [852, 164, 388, 382]]] }
 ];
 const $ = i => document.getElementById(i), parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const botao = p => { const u = p.url || LINKS[p.id]; return u ? `<a class="bt p" href="${u}">${p.bt}</a>` : `<button class="bt p" data-falta="${p.nome}">${p.bt}</button>`; };
+document.documentElement.classList.remove('sem-js');
+// No palco, quem não tem download leva ao próprio cartão
+const botao = p => `<div class="bts">${LINKS[p.id] ? `<a class="bt p" href="${LINKS[p.id]}">${p.bt}</a>` : `<a class="bt p" href="#${p.id}">Ver detalhes</a>`}<a class="bt ampliar" href="img/${p.id}.jpg" data-amplia>Ampliar print</a></div>`;
 
 let atual = 0, parte = 0, troca = () => {};
-$('tira').innerHTML = P.map((p, i) => `<button data-i="${i}">${p.ic}${p.nome}</button>`).join('');
 $('sel').innerHTML = P.map((p, i) => `<button role="tab" aria-controls="info" id="aba-${p.id}" data-i="${i}">${p.ic}${p.nome}</button>`).join('');
-$('lista').insertAdjacentHTML('beforeend', P.map(p => `<article class="proj" id="${p.id}"><div class="cena"><img class="a" src="img/${p.id}.jpg" width="${p.px[0]}" height="${p.px[1]}" alt="Print do ${p.nome}" loading="lazy">${p.b ? `<img class="b" src="${p.b}" alt="${p.altB}" loading="lazy">` : ''}</div>
-  <div><h3>${p.ic}${p.nome}</h3><p>${p.frase}</p><ul>${p.partes.map(x => `<li>${x[0]}</li>`).join('')}</ul>${botao(p)}<p class="aviso" role="status"></p><p class="req">${p.req}</p>${p.abrir ? `<div class="abrir" id="abrir-${p.id}"><b>Como abrir</b><ol>${p.abrir.map(x => `<li>${x}</li>`).join('')}</ol><a href="${NOTAS}">Notas da versão e código de verificação (SHA-256)</a></div>` : ''}</div></article>`).join(''));
-
 const mostra = () => {
   const p = P[atual];
   $('vitrine').style.setProperty('--ac', p.cor);
   [...$('sel').children].forEach((b, i) => { b.setAttribute('aria-selected', i === atual); b.tabIndex = i === atual ? 0 : -1; });
   $('info').setAttribute('aria-labelledby', 'aba-' + p.id);
-  $('info').innerHTML = `<div><h3>${p.nome}</h3><p>${p.frase}</p>${botao(p)}<div class="aviso" role="status"></div>${p.abrir ? `<p class="dica">${p.req} <a href="#abrir-${p.id}">Veja como abrir</a></p>` : ''}</div><div class="partes">${p.partes.map((x, i) => `<button id="parte-${i}" data-p="${i}" aria-pressed="${i === parte}"><b>${x[0]}</b>${x[1]}</button>`).join('')}</div>`;
+  $('info').innerHTML = `<div><h3>${p.nome}</h3><p>${p.frase}</p>${botao(p)}${LINKS[p.id] ? `<p class="dica">${p.req} <a href="#abrir-${p.id}">Veja como abrir</a></p>` : ''}</div><div class="partes">${p.partes.map((x, i) => `<button id="parte-${i}" data-p="${i}" aria-pressed="${i === parte}"><b>${x[0]}</b>${x[1]}</button>`).join('')}</div>`;
 };
 const escolhe = i => { atual = (i + P.length) % P.length; parte = 0; mostra(); troca(); };
 mostra();
 $('sel').onclick = e => { const b = e.target.closest('button'); if (b) escolhe(+b.dataset.i); };
 $('sel').onkeydown = e => { const d = { ArrowRight: atual + 1, ArrowLeft: atual - 1, Home: 0, End: P.length - 1 }[e.key]; if (d !== undefined) { e.preventDefault(); escolhe(d); $('sel').children[atual].focus(); } };
-$('tira').onclick = e => { const b = e.target.closest('button'); if (b) { escolhe(+b.dataset.i); $('vitrine').scrollIntoView(); } };
+$('tira').onclick = e => { const b = e.target.closest('a'); if (b) { e.preventDefault(); escolhe(+b.dataset.i); $('vitrine').scrollIntoView(); } };
 $('info').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { parte = +b.dataset.p; document.querySelectorAll('[data-p]').forEach((x, i) => x.setAttribute('aria-pressed', i === parte)); } });
-document.addEventListener('click', e => { const b = e.target.closest('[data-falta]'); if (b) b.parentNode.querySelector('.aviso').textContent = `O download do ${b.dataset.falta} ainda não foi publicado.`; });
+
+// Print em tela cheia: sem JavaScript, o link abre a imagem direto
+const lupa = $('lupa'), abre = (src, alt) => { const i = lupa.querySelector('img'); i.src = src; i.alt = alt; lupa.showModal(); };
+document.addEventListener('click', e => { const f = e.target.closest('.foto,[data-amplia]'); if (!f || e.ctrlKey || e.metaKey || e.shiftKey || !lupa.showModal) return; e.preventDefault(); abre(f.getAttribute('href'), f.querySelector('img') ? f.querySelector('img').alt : 'Print do ' + P[atual].nome); });
+lupa.addEventListener('click', e => { if (e.target.tagName !== 'IMG') lupa.close(); });
+
+// No celular: avisa que o app é de Windows e deixa copiar o link
+if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelectorAll('.celular').forEach(c => { c.hidden = false; c.nextElementSibling.classList.remove('p'); });
+document.querySelectorAll('[data-copia]').forEach(b => b.onclick = async () => { const s = b.nextElementSibling, u = location.origin + '/#' + b.closest('.proj').id; try { await navigator.clipboard.writeText(u); s.textContent = 'Link copiado.'; } catch { s.textContent = u; } });
 
 // ---------- 3D ----------
 const palco3d = (cv, larg, alt, olho, mira) => {
@@ -79,14 +82,14 @@ const deita = m => { m.rotation.x = -Math.PI / 2; return m; };
 
 try {
   // Fantasma principal: gira e flutua como item de GTA San Andreas
-  const H = palco3d($('fant'), 6.9, 6.1, V(0, 1.6, 12), V(0, -.35, 0)), F = criaFantasma(), item = new THREE.Group();
+  const H = palco3d($('fant'), 8, 6.2, V(0, 1.6, 12), V(0, -.35, 0)), F = criaFantasma(), item = new THREE.Group();
   item.add(F.group); H.s.add(item);
   const chao = deita(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), halo('#0f5a45', .5))); chao.position.y = -2.75; H.s.add(chao);
   const anel = deita(new THREE.Mesh(new THREE.RingGeometry(1.75, 1.85, 72), new THREE.MeshBasicMaterial({ color: '#0fae86', transparent: true, side: 2 }))); anel.position.y = -2.72; H.s.add(anel);
   const piso = deita(new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ color: '#0b3d2f', opacity: .22 }))); piso.position.y = -2.74; piso.receiveShadow = true; H.s.add(piso);
   let giro = .45, vel = 0, pega = null, andou = 0, ultimo = 0;
   const cv = $('fant');
-  cv.onpointerdown = e => { pega = e.clientX; andou = 0; cv.setPointerCapture(e.pointerId); };
+  cv.onpointerdown = e => { pega = e.clientX; andou = 0; $('dica-giro').classList.add('sumiu'); cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (pega === null) return; const d = e.clientX - pega; pega = e.clientX; andou += Math.abs(d); giro += d * .011; vel = d * .3; ultimo = e.timeStamp; };
   cv.onpointerup = e => { if (pega !== null) { if (andou < 5) vel = 16; else if (e.timeStamp - ultimo > 80) vel = 0; } pega = null; };
   cv.onpointercancel = () => pega = null;
@@ -108,7 +111,7 @@ try {
   const caixa = new THREE.Mesh(new THREE.BoxGeometry(5.3, 3.4, .16), toonMat('#26312e')); tela.add(caixa);
   const aro = new THREE.LineSegments(new THREE.EdgesGeometry(caixa.geometry), new THREE.LineBasicMaterial()); tela.add(aro);
   const vidro = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' })); vidro.position.z = .085; tela.add(vidro);
-  const pe = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .8, 16), toonMat('#4a5753')); pe.position.set(1.45, -1.5, -.25); S.s.add(pe);
+  const pe = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1.9, 16), toonMat('#4a5753')); pe.position.set(1.45, -.9, -.32); S.s.add(pe);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(.8, .9, .1, 40), toonMat('#4a5753')); base.position.set(1.45, -1.8, -.2); S.s.add(base);
   const foco = new THREE.Group(), fMat = new THREE.MeshBasicMaterial(), lados = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fMat); foco.add(m); return m; });
   const veu = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true })); foco.add(veu); foco.position.z = .16; tela.add(foco);
@@ -144,7 +147,7 @@ try {
   let falta = 0, feito = true;
   const pinta = () => {
     const p = P[atual], c = new THREE.Color(p.cor);
-    vidro.material.map = p.tex; vidro.material.needsUpdate = true; vidro.scale.set(...p.tam, 1);
+    vidro.material.map = p.tex; vidro.material.needsUpdate = true; vidro.scale.set(...p.tam, 1); caixa.scale.y = aro.scale.y = (p.tam[1] + .2) / 3.4;
     aro.material.color.copy(c); borda.material.color.copy(c).multiplyScalar(.6); fMat.color.copy(c).convertSRGBToLinear(); veu.material.color.copy(fMat.color); luzes.forEach(l => l.material.color.copy(c));
     for (const k in objs) objs[k].visible = k === p.id;
     riscos.forEach(r => r.visible = p.id === 'turbo'); area.visible = p.id === 'ward';
