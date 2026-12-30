@@ -119,7 +119,7 @@ document.addEventListener('click', async e => {
 });
 
 // Botões de baixar: susto ao passar o mouse, sorriso ao clicar. No palco reage o fantasma 3D; nos cartões, um espia ao lado do botão
-let reage = () => {}, calma = 0;
+let reage = () => {}, calma = 0, fantasma = null; // fantasma: usado pelo controle.js
 const BAIXA = 'a[href*="/releases/"],[data-copia]';
 document.querySelectorAll('.proj').forEach(p => p.querySelectorAll(BAIXA).forEach(b => {
   const c = document.createElement('span'); c.className = 'espia'; b.replaceWith(c);
@@ -188,8 +188,10 @@ try {
   const cv = $('fant');
   cv.onpointerdown = e => { pega = e.clientX; andou = 0; $('dica-giro').classList.add('sumiu'); cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (pega === null) return; const d = e.clientX - pega; pega = e.clientX; andou += Math.abs(d); giro += d * .011; vel = d * .3; ultimo = e.timeStamp; };
-  cv.onpointerup = e => { if (pega !== null) { if (andou < 5) { vel = deFrente(1, 3.6); sente('surpreso', 2.8); } else if (e.timeStamp - ultimo > 80) vel = 0; else if (F.rosto === 'nervoso') vel = deFrente(Math.sign(vel) || 1, Math.min(9, Math.abs(vel) / 2.2 - 3)); } pega = null; };
+  cv.onpointerup = e => { if (pega !== null) { if (andou < 5) assusta(); else if (e.timeStamp - ultimo > 80) vel = 0; else if (F.rosto === 'nervoso') vel = deFrente(Math.sign(vel) || 1, Math.min(9, Math.abs(vel) / 2.2 - 3)); } pega = null; };
   cv.onpointercancel = () => pega = null;
+  const assusta = () => { vel = deFrente(1, 3.6); sente('surpreso', 2.8); };
+  fantasma = { assusta, gira: (x, dt) => { vel += (x * 19 - vel) * Math.min(1, dt * 7); $('dica-giro').classList.add('sumiu'); } };
   H.desenha((t, dt) => {
     if (pega === null) { giro += ((parado ? 0 : .75) + vel) * dt; vel *= Math.exp(-2.2 * dt); }
     item.rotation.y = giro + (parado ? 0 : saiu * 4); item.position.y = parado ? 0 : Math.sin(t * 2) * .13;
@@ -293,4 +295,6 @@ try {
   $('dica-giro').remove(); $('esboco').remove(); sem3d = true; mostra();
   const i = new Image(); i.src = 'img/fantasma.png'; i.alt = 'Fantasma de capa verde'; i.id = 'fant'; i.className = 'pronto'; i.style.objectFit = 'contain'; $('fant').replaceWith(i); const t = new Image(); t.id = 'palco-img'; troca = () => { t.src = `img/${P[atual].id}.jpg`; t.alt = `Print do ${P[atual].nome}`; }; troca(); $('palco').replaceWith(t);
 }
+// O que o controle.js usa
+window.SITE = { lupa, BAIXA, escolhe, humorBotao, reage: n => reage(n), get atual() { return atual; }, get saiu() { return saiu; }, get fantasma() { return fantasma; } };
 }

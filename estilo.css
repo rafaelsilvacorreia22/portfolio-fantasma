@@ -198,3 +198,12 @@ html:has(#lupa[open]){overflow:hidden}
 }
 /* Desfoque atrás do topo pesa em celular */
 @media(pointer:coarse){.cab.desceu{background:#f4f5f5;-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* Controle de videogame: item escolhido com anel duplo, visível no claro e no escuro */
+.controle :focus{outline:3px solid var(--ink);outline-offset:4px;box-shadow:0 0 0 4px var(--neon)}
+.controle #vitrine :focus,.controle footer :focus,.controle #lupa :focus,.controle .contato :focus{outline-color:#fff}
+.ajuda-controle{position:fixed;z-index:60;left:50%;bottom:16px;translate:-50% 24px;width:max-content;max-width:calc(100vw - 32px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:12px 20px;border-radius:16px;background:#0b100ff2;color:#fff;font-size:14px;box-shadow:0 8px 30px #0005;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .3s,visibility .3s}
+.ajuda-controle.aberta{opacity:1;visibility:visible;translate:-50% 0}
+.ajuda-controle span{display:inline-flex;align-items:center;gap:7px}
+.ajuda-controle kbd{padding:2px 8px;border-radius:7px;background:#24302d;color:var(--neon);font:600 13px/1.5 inherit;font-family:inherit}
+@media(prefers-reduced-motion:reduce){.ajuda-controle{transition:none}}
+@media print{.ajuda-controle{display:none}}
