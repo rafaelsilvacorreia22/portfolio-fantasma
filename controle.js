@@ -5,13 +5,13 @@
   if (!navigator.getGamepads) return;
   const S = window.SITE, casa = !!S, lupa = casa && S.lupa, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches, raiz = document.documentElement;
   const janela = () => casa && lupa.open ? lupa : null;
-  let rodando = false, antes = 0, eram = [], repete = 0, resto = 0, aviso = 0;
+  let rodando = false, antes = 0, eram = [], repete = 0, resto = 0, aviso = 0, segura = 0, acelerou = false, tremeu = 0;
 
   // ---------- Ajuda na tela, com os nomes dos botões de cada marca ----------
   const barra = document.createElement('div'); barra.className = 'ajuda-controle'; barra.setAttribute('role', 'status');
   const marca = id => /054c|sony|dualsh|dualsense|playstation/i.test(id) ? ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Options'] : /057e|nintendo|joy-con/i.test(id) ? ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '+'] : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Menu'];
   const mostraAjuda = (pad, tempo) => {
-    const b = marca(pad.id), x = casa ? [['Analógico esquerdo', 'rolar'], ['Analógico direito', 'girar o fantasma'], ['Direcional', 'escolher'], [b[0], 'abrir'], [b[1], 'voltar'], [b[2], 'assustar'], [b[3], 'ampliar print'], [b[4] + ' ' + b[5], 'trocar projeto'], [b[6] + ' ' + b[7], 'mudar de parte'], [b[8], 'ajuda']]
+    const b = marca(pad.id), x = casa ? [['Analógico esquerdo', 'rolar'], ['Analógico direito', 'girar o fantasma'], ['Direcional', 'escolher'], [b[0], 'abrir'], [b[1], 'voltar'], [b[2], 'assustar, segure para acelerar'], [b[3], 'ampliar print'], [b[4] + ' ' + b[5], 'trocar projeto'], [b[6] + ' ' + b[7], 'mudar de parte'], [b[8], 'ajuda']]
       : [['Analógico esquerdo', 'rolar'], ['Direcional', 'escolher'], [b[0], 'abrir'], [b[1], 'voltar ao início'], [b[6] + ' ' + b[7], 'mudar de parte'], [b[8], 'ajuda']];
     barra.innerHTML = x.map(([t, o]) => `<span><kbd>${t}</kbd>${o}</span>`).join('');
     (janela() || document.body).append(barra); void barra.offsetWidth; barra.classList.add('aberta');
@@ -78,15 +78,24 @@
   const ACOES = {
     0: () => { const a = document.activeElement; if (a && a !== document.body && opcoesDe().includes(a) && naTela(a)) a.click(); else anda(0, 1); },
     1: () => { if (janela()) lupa.close(); else if (barra.classList.contains('aberta') && !aviso) escondeAjuda(); else if (!casa) location.href = '/'; else { document.activeElement.blur(); scrollTo({ top: 0, behavior: calmo ? 'instant' : 'smooth' }); } },
-    2: pad => { if (casa && S.fantasma && !janela() && S.saiu < .5) { S.fantasma.assusta(); treme(pad, .5, 180); } },
+    2: pad => { if (casa && S.fantasma && !janela() && S.saiu < .5) { S.fantasma.impulso(); treme(pad, .5, 180); segura = performance.now(); } },
     3: () => { if (!casa) return; if (janela()) return lupa.close(); const b = document.querySelector('#info [data-amplia]'), f = document.activeElement.closest('.proj'); (f ? f.querySelector('.foto') : b).click(); },
     4: () => projeto(-1), 5: () => projeto(1), 6: () => pula(-1), 7: () => pula(1),
     9: pad => { if (barra.classList.contains('aberta')) escondeAjuda(); else { mostraAjuda(pad, 0); aviso = 0; } }
   };
 
+  // X segurado: acelera o fantasma, com a vibração crescendo junto
+  const largaX = () => { if (acelerou) S.fantasma.solta(); segura = 0; acelerou = false; };
+  const seguraX = (pad, apertado, t, dt) => {
+    if (!segura) return;
+    if (!apertado || janela() || S.saiu >= .5) return largaX();
+    if (t - segura < 220) return;
+    acelerou = true; const f = S.fantasma.acelera(dt);
+    if (t - tremeu > 120) { tremeu = t; treme(pad, Math.min(1, .15 + f * .85), 160); }
+  };
   const morto = v => Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82;
   const quadro = t => {
-    const pads = [...navigator.getGamepads()].filter(p => p && p.connected); if (!pads.length) { rodando = false; return; }
+    const pads = [...navigator.getGamepads()].filter(p => p && p.connected); if (!pads.length) { largaX(); rodando = false; return; }
     requestAnimationFrame(quadro);
     const dt = Math.min(.05, (t - antes) / 1000); antes = t;
     // Com mais de um controle ligado, vale o que está sendo usado
@@ -94,10 +103,11 @@
     const b = pad.buttons.map(x => x.pressed || x.value > .5);
     // Controle genérico: o direcional pode vir como um eixo só, de -1 (cima) a 1, no sentido do relógio
     if (pad.mapping !== 'standard' && pad.axes.length > 9 && Math.abs(pad.axes[9]) <= 1.01) { const h = Math.round((pad.axes[9] + 1) * 3.5); b[12] = h === 0 || h === 1 || h === 7; b[15] = h > 0 && h < 4; b[13] = h > 2 && h < 6; b[14] = h > 4 && h < 8; }
-    if (!document.hasFocus()) { eram = b; return; }
+    if (!document.hasFocus()) { largaX(); eram = b; return; }
     const [ex, ey, dxr] = [0, 1, 2].map(i => morto(pad.axes[i] || 0));
     if (b.some((v, i) => v && !eram[i]) || ex || ey || dxr) raiz.classList.add('controle');
     for (const i in ACOES) if (b[i] && !eram[i]) ACOES[i](pad);
+    seguraX(pad, b[2], t, dt);
     const dx = (b[15] ? 1 : 0) - (b[14] ? 1 : 0), dy = (b[13] ? 1 : 0) - (b[12] ? 1 : 0);
     if (!dx && !dy) repete = 0; else if (!repete || t > repete) { const primeiro = !repete; dy ? anda(0, dy) : anda(dx, 0); repete = t + (primeiro ? 380 : 150); }
     if (ey) { resto += ey * Math.abs(ey) * 1900 * dt; const n = Math.trunc(resto); resto -= n; if (n) (janela() || window).scrollBy({ top: n, behavior: 'instant' }); }

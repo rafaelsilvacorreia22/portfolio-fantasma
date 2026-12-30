@@ -191,7 +191,13 @@ try {
   cv.onpointerup = e => { if (pega !== null) { if (andou < 5) assusta(); else if (e.timeStamp - ultimo > 80) vel = 0; else if (F.rosto === 'nervoso') vel = deFrente(Math.sign(vel) || 1, Math.min(9, Math.abs(vel) / 2.2 - 3)); } pega = null; };
   cv.onpointercancel = () => pega = null;
   const assusta = () => { vel = deFrente(1, 3.6); sente('surpreso', 2.8); };
-  fantasma = { assusta, gira: (x, dt) => { vel += (x * 19 - vel) * Math.min(1, dt * 7); $('dica-giro').classList.add('sumiu'); } };
+  // X do controle: cada toque soma velocidade, segurar acelera até o máximo e soltar termina de frente
+  const MAXIMO = 38, veloz = () => Math.max(0, vel);
+  let toques = 0, pousa = 0; // toques seguidos sobem um degrau cada; quando param, o giro é ajustado para terminar de frente
+  const impulso = () => { if (!pousa) toques = Math.max(0, Math.round((veloz() - 11) / 4)); toques++; pousa = agora + 1; if (toques < 2) return assusta(); vel = Math.max(veloz(), Math.min(MAXIMO, 11 + toques * 4)); if (vel > 22) sente('nervoso', 2); else sente('surpreso', 2.8); };
+  const acelera = dt => { const v = veloz(); pousa = 0; vel = Math.min(MAXIMO, v + (13 + 2.2 * v) * dt); if (vel > 22) sente('nervoso', 2); else sente('surpreso', 1); return vel / MAXIMO; };
+  const solta = () => { vel = deFrente(1, Math.max(3.6, vel / 2.2 - 3)); };
+  fantasma = { impulso: parado ? assusta : impulso, acelera: parado ? () => 0 : acelera, solta: parado ? () => {} : solta, gira: (x, dt) => { vel += (x * 19 - vel) * Math.min(1, dt * 7); $('dica-giro').classList.add('sumiu'); } };
   H.desenha((t, dt) => {
     if (pega === null) { giro += ((parado ? 0 : .75) + vel) * dt; vel *= Math.exp(-2.2 * dt); }
     item.rotation.y = giro + (parado ? 0 : saiu * 4); item.position.y = parado ? 0 : Math.sin(t * 2) * .13;
@@ -201,6 +207,7 @@ try {
     agito = F.rosto === 'surpreso' ? 0 : Math.max(0, Math.min(1, agito + (rapidez > limite ? dt : -dt * .7)));
     if (agito > .8) sente('nervoso', 2);
     else if (F.rosto === 'nervoso' && rapidez > 2.5) ate = t + 2;
+    if (pousa && t > pousa) { if (toques > 1) solta(); toques = pousa = 0; }
     if (t > ate) F.humor('sorriso');
     F.tick(parado ? 0 : t);
     if (!surgiu) { surgiu = true; requestAnimationFrame(() => { cv.classList.add('pronto'); $('esboco').classList.add('sai'); }); }
