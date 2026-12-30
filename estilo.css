@@ -140,8 +140,8 @@ h1 span{display:block;color:#4a5954}
 .rosto{position:relative;width:min(100%,440px);margin:auto}.rosto img{display:block;width:100%;height:auto}
 /* Sobre mim: neutro que pisca e sorri ao passar o mouse */
 .rosto img+img{position:absolute;inset:0;opacity:0}.rosto:hover .fim{opacity:1;transition:opacity 0s .1s}
-.rosto .pisca{animation:abre .2s}.rosto:hover .pisca{animation-name:fecha}
-@keyframes fecha{25%,75%{opacity:1}}@keyframes abre{0%,60%{opacity:1}}
+.rosto .pisca{animation:reabre .2s}.rosto:hover .pisca{animation-name:fecha}
+@keyframes fecha{25%,75%{opacity:1}}@keyframes reabre{0%,60%{opacity:1}}
 .sobre p{margin:16px 0 0;font-size:18px;color:#33413d;max-width:54ch}
 .fatos{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:22px 0 26px;padding:0}.fatos li{padding:7px 14px;border-radius:99px;background:#fff;font-size:15px;font-weight:500}
 .bloco{padding:72px 0 0}.bloco h2{font-size:clamp(28px,3.4vw,40px)}.bloco>p{margin-top:14px;color:var(--mut);max-width:62ch;font-size:17px}

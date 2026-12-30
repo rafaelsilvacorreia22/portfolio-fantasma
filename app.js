@@ -104,8 +104,10 @@ heroi.addEventListener('focusin', () => { if (saiu > .15) scrollTo({ top: 0, beh
 // A vitrine só existe com JavaScript: quem abre o link direto nela chega aqui antes de ela aparecer
 if (location.hash === '#vitrine') $('vitrine').scrollIntoView({ behavior: 'instant' });
 if (!parado && 'IntersectionObserver' in window) {
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('viu'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
-  document.querySelectorAll('.topo h2,.sel,#palco,#info,#projetos h2,.cena,.cena+div,footer .w').forEach(x => { x.classList.add('rola'); io.observe(x); });
+  const mostraAo = margem => { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('viu'); io.unobserve(e.target); } }), { rootMargin: margem }); return io; };
+  // O rodapé não tem margem: em janela alta a página acaba antes de ele subir os 12%
+  const io = mostraAo('0px 0px -12% 0px'), fim = mostraAo('0px');
+  document.querySelectorAll('.topo h2,.sel,#palco,#info,#projetos h2,.cena,.cena+div,footer .w').forEach(x => { x.classList.add('rola'); (x.closest('footer') ? fim : io).observe(x); });
 }
 
 // No celular: avisa que o app é de Windows e deixa copiar o link
