@@ -120,7 +120,9 @@
 
   // Tubo que afina nas pontas (sobrancelhas, fita, borda do capuz)
   const tubo = (pts, raio, achata = 1, n = 40) => {
-    const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), g = new T.TubeGeometry(c, n, 1, 10, false);
+    const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)));
+    c.arcLengthDivisions = n * 2;
+    const g = new T.TubeGeometry(c, n, 1, 10, false);
     const a = g.attributes.position, nn = g.attributes.normal, o = new T.Vector3();
     for (let i = 0; i <= n; i++) {
       c.getPointAt(i / n, o); const r = raio(i / n);
@@ -132,7 +134,7 @@
 
   const raioCorpo = curva([[1.86, .02], [1.82, .3], [1.72, .5], [1.55, .65], [1.3, .73], [.8, .79], [.3, .86], [-.1, .97], [-.6, 1.28], [-1.25, 1.72]]);
   const raioCapuz = curva([[2.2, .004], [1.95, .34], [1.7, .66], [1.3, 1.08], [.98, 1.44], [.78, 1.5], [.5, 1.3], [.25, 1.08], [0, 1.04]]);
-  const abertura = curva([[2.2, .14], [1.95, .48], [1.7, .66], [1.3, .96], [.98, 1.12], [.78, 1.18], [.5, 1.02], [.25, .72], [0, .44]]);
+  const abertura = curva([[2.2, .14], [1.95, .48], [1.7, .66], [1.3, .96], [.98, 1.12], [.78, 1.18], [.5, 1.02], [.25, .74], [0, .62]]);
   const FZ = .82;
 
   // Rosto desenhado nas coordenadas do desenho original
@@ -170,12 +172,12 @@
   const GRAV = 6, DT = 1 / 60;
   const RAIOS = [...Array(160)].map((_, i) => raioCorpo(-2.6 + i * .03)), raioEm = y => RAIOS[Math.max(0, Math.min(159, Math.round((y + 2.6) / .03)))];
   // Contorno real do corpo (que também é pano) por ângulo e altura, para a capa não atravessar as dobras dele
-  const NA = 48, NY = 44, casa = (x, y, z) => [Math.floor((Math.atan2(x, z) / PI + 1) * NA / 2) % NA, Math.floor((y + 2.6) / .08)];
-  const silhueta = (P, N, tab) => {
+  const NA = 48, NY = 44, setor = (x, z) => Math.floor((Math.atan2(x, z) / PI + 1) * NA / 2) % NA, faixa = y => Math.floor((y + 2.6) / .08);
+  const silhueta = (P, N, tab, L) => {
     tab.fill(0);
     for (let k = 0; k < N * 3; k += 3) {
-      const z = P[k + 2] / FZ, d = Math.hypot(P[k], z), [a, h] = casa(P[k], P[k + 1], z);
-      for (let i = -1; i < 2; i++) for (let j = Math.max(0, h - 1); j <= Math.min(NY - 1, h + 1); j++) { const q = (a + i + NA) % NA * NY + j; if (tab[q] < d) tab[q] = d; }
+      const z = P[k + 2] / FZ, d = Math.hypot(P[k], z), a = setor(P[k], z), h = faixa(P[k + 1]);
+      for (let i = -L; i <= L; i++) for (let j = Math.max(0, h - L); j <= Math.min(NY - 1, h + L); j++) { const q = (a + i + NA) % NA * NY + j; if (tab[q] < d) tab[q] = d; }
     }
   };
   // Normais suaves direto nos arrays (bem mais rápido que computeVertexNormals)
@@ -224,8 +226,8 @@
           const e = id(fecha ? i - 1 : Math.max(0, i - 1), j) * 3, d = id(fecha ? i + 1 : Math.min(cu, i + 1), j) * 3, c = k - W * 3, o = j < cv ? k + W * 3 : k;
           a.set(P[d] - P[e], P[d + 1] - P[e + 1], P[d + 2] - P[e + 2]); b.set(P[o] - P[c], P[o + 1] - P[c + 1], P[o + 2] - P[c + 2]);
           n.crossVectors(a, b).normalize(); vel.set(P[k] - Q[k], P[k + 1] - Q[k + 1], P[k + 2] - Q[k + 2]);
-          const ar = (n.dot(vento) - n.dot(vel) / DT) * op.ar, F = [n.x * ar, n.y * ar - GRAV * op.peso, n.z * ar], V = [vel.x, vel.y, vel.z];
-          for (let c = 0; c < 3; c++) { const x = P[k + c], m = Math.max(-.16, Math.min(.16, V[c] * .985 + F[c] * DT * DT)); Q[k + c] = x; P[k + c] = x + m + (A[k + c] - x) * puxa[j]; }
+          const ar = (n.dot(vento) - n.dot(vel) / DT) * op.ar * DT * DT, g = puxa[j];
+          for (let c = 0; c < 3; c++) { const x = P[k + c], m = (c ? c > 1 ? vel.z : vel.y : vel.x) * .985 + (c ? c > 1 ? n.z : n.y : n.x) * ar - (c === 1 ? GRAV * op.peso * DT * DT : 0); Q[k + c] = x; P[k + c] = x + (m > .16 ? .16 : m < -.16 ? -.16 : m) + (A[k + c] - x) * g; }
         }
         for (let r = 0; r < op.voltas; r++) {
           for (let l = 0; l < nl; l++) {
@@ -233,8 +235,9 @@
             const p = LP[l], q = LQ[l], x = P[q] - P[p], y = P[q + 1] - P[p + 1], z = P[q + 2] - P[p + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, e = (d - LL[l]) / d;
             P[p] += x * e * wp; P[p + 1] += y * e * wp; P[p + 2] += z * e * wp; P[q] -= x * e * wq; P[q + 1] -= y * e * wq; P[q + 2] -= z * e * wq;
           }
-          if (op.fora) for (let j = 0; j < H; j++) if (!preso[j]) for (let k = j * W * 3; k < (j + 1) * W * 3; k += 3) {
-            const y = P[k + 1], x = P[k], z = P[k + 2] / FZ, d = Math.hypot(x, z) || 1e-6, [a, h] = casa(x, y, z);
+          if (op.fora && r % 2 === 0) for (let j = 0; j < H; j++) if (!preso[j]) for (let k = j * W * 3; k < (j + 1) * W * 3; k += 3) {
+            const y = P[k + 1], x = P[k], z = P[k + 2] / FZ, d = Math.sqrt(x * x + z * z) || 1e-6; if (d > 2.4) continue;
+            const a = setor(x, z), h = faixa(y);
             const R = Math.max(y < -1.6 ? 0 : raioEm(y), h >= 0 && h < NY ? op.tab[a * NY + h] : 0) + op.fora;
             if (d < R) { P[k] = x / d * R; P[k + 2] = z / d * R * FZ; Q[k] += (P[k] - Q[k]) * .25; Q[k + 1] += (y - Q[k + 1]) * .25; Q[k + 2] += (P[k + 2] - Q[k + 2]) * .25; }
           }
@@ -258,10 +261,10 @@
   };
 
   // Fita do ombro: corda com o pingente pesado na ponta
-  const corda = (pts, base, raio, geo, pin, capa) => {
+  const corda = (pts, base, raio, geo, pin, capa, gomos) => {
     const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p).add(base))), n = 10, A = c.getSpacedPoints(n - 1);
     A.push(A[n - 1].clone().add(new T.Vector3(0, -.5, 0)));
-    const P = A.map(p => p.clone()), Q = A.map(p => p.clone()), L = A.slice(1).map((p, i) => p.distanceTo(A[i])), L2 = A.slice(2).map((p, i) => p.distanceTo(A[i])), v = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
+    const P = A.map(p => p.clone()), Q = A.map(p => p.clone()), L = A.slice(1).map((p, i) => p.distanceTo(A[i])), L2 = A.slice(2).map((p, i) => p.distanceTo(A[i])), S = L.reduce((a, l) => [...a, a[a.length - 1] + l], [0]), v = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
     const une = (i, j, l, k) => { v.subVectors(P[j], P[i]); const d = v.length() || 1e-6, wi = i < 2 ? 0 : i === n ? .25 : 1, wj = j < 2 ? 0 : j === n ? .25 : 1; if (!(wi + wj)) return; v.multiplyScalar((d - l) / d * k / (wi + wj)); P[i].addScaledVector(v, wi); P[j].addScaledVector(v, -wj); };
     return {
       arrasta(g, dy) { for (const X of [P, Q]) for (const p of X) { p.applyAxisAngle(Y, -g); p.y -= dy; } },
@@ -273,16 +276,20 @@
         }
         for (let r = 0; r < 12; r++) {
           for (let i = 0; i < n; i++) une(i, i + 1, L[i], 1);
-          for (let i = 0; i < n - 2; i++) une(i, i + 2, L2[i], .25 * (1 - i / n));
+          for (let i = 0; i < n - 2; i++) une(i, i + 2, L2[i], .25);
+          // A fita não dobra sobre si mesma nem dá a volta no pingente
+          for (let i = 0; i <= n - 3; i++) for (let j = i + 3; j <= n; j++) { const m = Math.min(.8, .72 * (S[j] - S[i])); if (P[i].distanceTo(P[j]) < m) une(i, j, m, .5); }
+          // O pingente é pesado: a fita não o levanta até o rosto
+          for (let i = 3; i <= n; i++) { const m = A[0].y + .3 - .055 * i; if (P[i].y > m) P[i].y = m; }
           if (r % 4 === 3) for (let i = 3; i <= n; i++) {
             const p = P[i], d = Math.hypot(p.x, p.z) || 1e-6; let m = 0;
             for (let k = 0; k < capa.N * 3; k += 3) { if (Math.abs(capa.P[k + 1] - p.y) > .22) continue; const x = capa.P[k], z = capa.P[k + 2], q = Math.hypot(x, z); if ((x * p.x + z * p.z) / (q * d) > .985 && q > m) m = q; }
-            m += i === n ? .05 : .13; if (m > .3 && d < m) { const e = Math.min(m / d, 1.03); p.x *= e; p.z *= e; }
+            m += i >= n - 1 ? .24 : .15; if (m > .3 && d < m) { const e = Math.min(m / d, 1.03); p.x *= e; p.z *= e; }
           }
         }
       },
       desenha() {
-        const g = tubo(P.slice(0, n).map(p => [p.x - base.x, p.y - base.y, p.z - base.z]), raio, .5, 50);
+        const g = tubo(P.slice(0, n).map(p => [p.x - base.x, p.y - base.y, p.z - base.z]), raio, .5, gomos);
         geo.attributes.position.array.set(g.attributes.position.array); geo.attributes.normal.array.set(g.attributes.normal.array);
         geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true; geo.computeBoundingSphere();
         pin.position.subVectors(P[n - 1], base); v.subVectors(P[n], P[n - 1]);
@@ -301,14 +308,16 @@
     return g;
   };
 
-  window.criaFantasma = () => {
+  // leve: malhas com um quarto dos pontos, para celular. O balanço é o mesmo, com muito menos conta
+  window.criaFantasma = ({ leve = false } = {}) => {
+    const CU = leve ? 42 : 84, CV = leve ? 20 : 34, MU = leve ? 48 : 96, MV = leve ? 14 : 26;
     const G = new T.Group(), viva = [];
-    const pano = (geo, fora, dentro) => {
+    const pano = (geo, fora, dentro, linha = LINHA) => {
       const a = new T.Mesh(geo, toon(fora, T.FrontSide, { grad: 1 })), b = new T.Mesh(geo, toon(dentro, T.BackSide, { rim: 0, grad: .6 }));
-      a.castShadow = a.receiveShadow = b.receiveShadow = true; G.add(a, b, new T.Mesh(geo, LINHA));
+      a.castShadow = a.receiveShadow = b.receiveShadow = true; G.add(a, b, new T.Mesh(geo, linha));
     };
 
-    const corpo = malha(84, 34, (u, v, p, t) => {
+    const corpo = malha(CU, CV, (u, v, p, t) => {
       const a = PI + u * PI * 2, y = 1.86 - (v < .25 ? v * v / .25 * .55 + v * .25 : .2 + (v - .25) / .75 * 2.91), w = T.MathUtils.smoothstep(-y, .05, 1.25);
       const s = Math.sin(a), k = Math.cos(a * 5 + .6), r = raioCorpo(y) * (1 + w * (.12 * k + .02 * Math.sin(t * 2.2 + a * 3)));
       p.set(r * s, y + w * (.34 * Math.abs(s) ** 3 + .17 * k + .03 * Math.sin(t * 2 + a * 2)), r * Math.cos(a) * FZ);
@@ -316,7 +325,7 @@
     viva.push(corpo);
     pano(corpo, C.pano, C.sombra);
 
-    { const l = beirada(corpo, [...Array(85)].map((_, i) => 34 * 85 + i)); viva.push(l.geometry); G.add(l); }
+    { const l = beirada(corpo, [...Array(CU + 1)].map((_, i) => CV * (CU + 1) + i)); viva.push(l.geometry); G.add(l); }
 
     // Rosto colado na curvatura do corpo
     const cara = new T.PlaneGeometry(1.667, 1.667, 40, 40), cp = cara.attributes.position;
@@ -338,44 +347,44 @@
       p.set(r * Math.sin(a), y, r * Math.cos(a) * FZ);
     });
     pano(capuz, C.teal, C.escuro);
-    const ys = [2.24, 2, 1.8, 1.55, 1.3, 1.1, .92, .76, .6, .42, .24, .1, 0];
+    const ys = [2.24, 2, 1.8, 1.55, 1.3, 1.1, .92, .76, .6, .42, .26, .13];
     for (const s of [-1, 1]) {
       G.add(peca(tubo(ys.map(y => ponto(s, y)), k => (.06 + .05 * Math.sin(k * PI)) * passo(-.02, .12, k), 1, 80), toon(C.teal), LINHA_FINA));
       // Dobra do pano até a argola
-      G.add(peca(tubo([[s * 1.12, .3, .3], [s * .95, .14, .62], [s * .76, .04, .76], [s * .58, .02, .79]], k => (.2 - .1 * k) * passo(-.03, .22, k) * Math.sqrt(Math.max(.02, 1 - Math.max(0, (k - .82) / .18) ** 2)), .6), toon(C.teal), LINHA_FINA));
-      const anel = peca(new T.TorusGeometry(.2, .045, 12, 36), toon(C.metal, T.FrontSide, { metal: 1 })); anel.position.set(s * .36, 0, .9); anel.rotation.y = s * .25; G.add(anel);
-      const conta = peca(new T.SphereGeometry(.045, 14, 10), toon(C.metal, T.FrontSide, { metal: 1 })); conta.position.set(s * .13, -.02, .95); G.add(conta);
+      G.add(peca(tubo([[s * .98, .24, .36], [s * .92, .13, .62], [s * .76, .04, .76], [s * .58, .02, .79]], k => (.2 - .1 * k) * passo(-.03, .4, k) * Math.sqrt(Math.max(.02, 1 - Math.max(0, (k - .82) / .18) ** 2)), .6), toon(C.teal), LINHA_FINA));
+      const anel = peca(new T.TorusGeometry(.2, .045, 12, 36), toon(C.metal, T.FrontSide, { metal: 1 })); anel.position.set(s * .36, 0, .93); anel.rotation.y = s * .25; G.add(anel);
+      const conta = peca(new T.SphereGeometry(.045, 14, 10), toon(C.metal, T.FrontSide, { metal: 1 })); conta.position.set(s * .13, -.02, .98); G.add(conta);
     }
     const bico = new T.Mesh(new T.SphereGeometry(.036, 16, 12), toon(C.teal)); bico.position.set(0, 2.185, .015); G.add(bico);
-    const elo = peca(new T.CylinderGeometry(.032, .032, .18, 20), toon(C.metal, T.FrontSide, { metal: 1 })); elo.rotation.z = PI / 2; elo.position.set(0, -.02, .95); G.add(elo);
+    const elo = peca(new T.CylinderGeometry(.032, .032, .18, 20), toon(C.metal, T.FrontSide, { metal: 1 })); elo.rotation.z = PI / 2; elo.position.set(0, -.02, .98); G.add(elo);
 
     // Capa com pontas compridas, balançando
-    const capa = malha(96, 26, (u, v, p, t) => {
-      const ab = .5 + v * .72, a = ab + u * (PI * 2 - ab * 2), s = Math.sin(a), ponta = Math.max(0, 1 - Math.min(u, 1 - u) / .13) ** 1.5;
+    const capa = malha(MU, MV, (u, v, p, t) => {
+      const ab = .52 + v * .7, a = ab + u * (PI * 2 - ab * 2), s = Math.sin(a), ponta = Math.max(0, 1 - Math.min(u, 1 - u) / .13) ** 1.5;
       const onda = Math.sin(a * 6 + t * 2.4 - v * 3) * .1 * v + Math.sin(a * 2 - t * 1.6) * .07 * v + (Math.sqrt(Math.sin(a * 5.5 + .5 + Math.sin(t * 1.3) * .08) ** 2 + .06) - .65) * .17 * passo(.12, .8, v) * (1 - ponta);
       const r = 1.06 + v ** .7 * (1.2 + .7 * s * s) + onda + ponta * v * v * .15;
       p.set(r * s * (1 + v * .12), .2 - v ** 1.35 * (2.3 - 1.55 * s * s + ponta * v * 1.15) + onda * .8, r * Math.cos(a) * FZ - v * .15);
     });
     viva.push(capa);
-    pano(capa, C.teal, C.escuro);
+    pano(capa, C.teal, C.escuro, LINHA_FINA);
 
-    { const c = [...Array(27)].map((_, j) => j * 97), b = [...Array(97)].map((_, i) => 26 * 97 + i), d = c.map(k => k + 96).reverse(); const l = beirada(capa, [...c, ...b.slice(1), ...d.slice(1)]); viva.push(l.geometry); G.add(l); }
+    { const c = [...Array(MV + 1)].map((_, j) => j * (MU + 1)), b = [...Array(MU + 1)].map((_, i) => MV * (MU + 1) + i), d = c.map(k => k + MU).reverse(); const l = beirada(capa, [...c, ...b.slice(1), ...d.slice(1)]); viva.push(l.geometry); G.add(l); }
 
     // Fita do ombro com o pingente
     const cauda = new T.Group(); cauda.position.set(-1.15, .2, .25);
-    const fio = [[0, 0, 0], [-.5, .32, .3], [-1.02, .22, .62], [-1.4, -.2, .86], [-1.4, -.72, .95]], grosso = k => (.2 * (1 - k) ** .7 + .012) * passo(-.02, .14, k), fita = tubo(fio, grosso, .5, 50);
+    const fio = [[0, 0, 0], [-.5, .32, .3], [-1.02, .22, .62], [-1.4, -.2, .86], [-1.4, -.72, .95]], grosso = k => (.2 * (1 - k) ** .7 + .012) * passo(-.02, .14, k), GOMOS = leve ? 20 : 50, fita = tubo(fio, grosso, .5, GOMOS);
     cauda.add(peca(fita, toon(C.teal)));
     const pin = pingente(); pin.position.set(-1.6, -.86, .93); pin.rotation.y = -.3; cauda.add(pin);
     pin.children.forEach(m => { m.position.set(-.3, -.8, 0); });
     G.add(cauda);
 
-    const tab = new Float32Array(NA * NY), mantas = [tecido(corpo, { fecha: true, preso: v => v < .5, puxa: v => .1 - .07 * passo(.5, 1, v), dobra: .3, ar: 1.2, peso: .4, voltas: 3 }),
-      tecido(capa, { preso: v => v < .1, puxa: v => .02 * (1 - v) + .006, dobra: .12, ar: 2, peso: .5, fora: .15, tab, voltas: 5 })];
-    const laco = corda(fio, cauda.position, grosso, fita, pin, mantas[1]), vento = new T.Vector3(), v0 = new T.Vector3(), eixo = new T.Vector3(0, 1, 0);
+    const tab = new Float32Array(NA * NY), mantas = [tecido(corpo, { fecha: true, preso: v => v < .77, puxa: v => .1 - .07 * passo(.77, 1, v), dobra: .3, ar: 1.2, peso: .4, voltas: 3 }),
+      tecido(capa, { preso: v => v < .1, puxa: v => .02 * (1 - v) + .01, dobra: .5, ar: 2, peso: .5, fora: .15, tab, voltas: 5 })];
+    const laco = corda(fio, cauda.position, grosso, fita, pin, mantas[1], GOMOS), vento = new T.Vector3(), v0 = new T.Vector3(), eixo = new T.Vector3(0, 1, 0);
     let antes = null, giro = 0, alto = 0, sobra = 0;
     const simula = t => {
       vento.copy(eu.sopro).add(v0.set(Math.sin(t * .9) * .5 + Math.sin(t * 2.3) * .3, Math.sin(t * 1.7) * .2, Math.sin(t * 1.3) * .4)).multiplyScalar(eu.vento).applyAxisAngle(eixo, -giro);
-      mantas[0].passo(t, vento); silhueta(mantas[0].P, mantas[0].N, tab); mantas[1].passo(t, vento); laco.passo(vento);
+      mantas[0].passo(t, vento); silhueta(mantas[0].P, mantas[0].N, tab, leve ? 2 : 1); mantas[1].passo(t, vento); laco.passo(vento);
     };
     const move = (g, y) => { for (const m of [...mantas, laco]) m.arrasta(g, y); giro += g; alto += y; };
     // Giro e altura somados aos dos grupos de fora, na escala do fantasma
@@ -383,14 +392,14 @@
     let custo = 0;
     const fisica = t => {
       const [rumo, altura] = pose();
-      if (antes === null) { giro = rumo; alto = altura; for (let i = 0; i < 45; i++) simula(t - (45 - i) * DT); antes = t; }
+      if (antes === null) { giro = rumo; alto = altura; for (let i = 0; i < (leve ? 24 : 45); i++) simula(t - (24 - i) * DT); antes = t; }
       sobra = Math.min(sobra + Math.max(0, t - antes), DT * 4); antes = t;
-      let n = Math.floor(sobra / DT); sobra -= n * DT;
+      let n = Math.min(leve ? 2 : 4, Math.floor(sobra / DT)); sobra -= n * DT;
       // Aparelho lento: um passo por quadro, para não travar a página
       if (custo > 8) n = Math.min(n, 1);
       const g = rumo - giro, y = Math.max(-.2, Math.min(.2, altura - alto)), ini = performance.now(); if (n) alto = altura - y;
-      const leve = Math.max(-.09 * n, Math.min(.09 * n, g)); giro += g - leve;
-      for (let i = 1; i <= n; i++) { move(leve / n, y / n); simula(t - (n - i) * DT); }
+      const acomp = Math.max(-.06 * n, Math.min(.06 * n, g)); giro += g - acomp;
+      for (let i = 1; i <= n; i++) { move(acomp / n, y / n); simula(t - (n - i) * DT); }
       if (n) custo += (performance.now() - ini - custo) * .1;
       if (n || !fisica.ok) { for (const m of mantas) m.desenha(); laco.desenha(); for (const g of viva) if (!g.base) g.anima(t); fisica.ok = 1; }
     };

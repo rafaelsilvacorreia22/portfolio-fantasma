@@ -117,12 +117,16 @@ document.addEventListener('click', async e => {
 });
 
 // ---------- 3D ----------
+// Celular e PC fraco usam malhas menores e sombra mais simples
+const leve = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
 const palco3d = (cv, larg, alt, olho, mira, coberto = () => false) => {
-  const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
-  r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: !leve || cv.id === 'palco', powerPreference: 'high-performance' });
+  // Nível 0 é o melhor; se o aparelho não acompanhar, baixa a resolução e depois tira a sombra
+  let nivel = 0, soma = 0, conta = -20; const RES = (leve ? [1.5, 1.2, 1, 1] : [2, 1.4, 1, 1]).map(k => Math.min(devicePixelRatio, k));
+  r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(RES[0]);
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 100), dir = olho.clone().sub(mira).normalize();
   const luz = new THREE.DirectionalLight('#fff', .6); luz.position.set(-4, 6, 7); s.add(luz, new THREE.AmbientLight('#fff', .42));
-  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; luz.castShadow = true; luz.shadow.mapSize.set(1024, 1024); luz.shadow.normalBias = .05; luz.shadow.bias = -.001; luz.shadow.radius = 3;
+  r.shadowMap.enabled = true; r.shadowMap.type = leve ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; luz.castShadow = true; luz.shadow.mapSize.setScalar(leve ? 512 : 1024); r.shadowMap.autoUpdate = !leve; luz.shadow.normalBias = .05; luz.shadow.bias = -.001; luz.shadow.radius = 3;
   const lim = larg / 2 + .8; Object.assign(luz.shadow.camera, { left: -lim, right: lim, top: 4.5, bottom: -4.5, near: 1, far: 20 });
   const mede = () => {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
@@ -132,7 +136,12 @@ const palco3d = (cv, larg, alt, olho, mira, coberto = () => false) => {
   };
   const ro = new ResizeObserver(mede); ro.observe(cv); mede();
   let visivel = true; const io = new IntersectionObserver(e => visivel = e[e.length - 1].isIntersecting); io.observe(cv);
-  return { s, desenha: f => { let a = 0; const q = m => { requestAnimationFrame(q); if (!visivel || coberto()) return; const t = m / 1000, dt = Math.min(.12, t - a); a = t; f(t, dt); r.render(s, c); }; requestAnimationFrame(q); } };
+  return { s, desenha: f => { let a = 0, vez = 0; const q = m => { requestAnimationFrame(q); if (!visivel || coberto()) return; const t = m / 1000, real = t - a, dt = Math.min(.12, real); a = t; f(t, dt);
+    if (leve) r.shadowMap.needsUpdate = vez++ % 2 === 0;
+    r.render(s, c);
+    // Média de 30 quadros, sem contar a abertura nem a volta de uma pausa. Muito lento: vai direto ao mais leve
+    if (nivel < 3 && real < .5 && ++conta > 0) { soma += real; const muito = conta > 7 && soma / conta > .05; if (conta === 30 || muito) { if (muito || soma > 30 / 34) { nivel = muito ? 3 : nivel + 1; conta = -10; r.setPixelRatio(RES[nivel]); if (nivel > 1) luz.castShadow = false; mede(); } else conta = 0; soma = 0; } }
+  }; requestAnimationFrame(q); } };
 };
 const halo = (cor, op) => {
   const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -144,7 +153,7 @@ const deita = m => { m.rotation.x = -Math.PI / 2; return m; };
 
 try {
   // Fantasma principal: gira e flutua como item de GTA San Andreas
-  const H = palco3d($('fant'), 8, 6.2, V(0, 1.6, 12), V(0, -.35, 0), () => saiu >= 1), F = criaFantasma(), item = new THREE.Group();
+  const H = palco3d($('fant'), 8, 6.2, V(0, 1.6, 12), V(0, -.35, 0), () => saiu >= (leve ? .55 : 1)), F = criaFantasma({ leve }), item = new THREE.Group();
   item.add(F.group); H.s.add(item);
   const chao = deita(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), halo('#0f5a45', .5))); chao.position.y = -2.75; H.s.add(chao);
   const anel = deita(new THREE.Mesh(new THREE.RingGeometry(1.75, 1.85, 72), new THREE.MeshBasicMaterial({ color: '#0fae86', transparent: true, side: 2 }))); anel.position.y = -2.72; H.s.add(anel);
@@ -163,8 +172,9 @@ try {
     if (!surgiu) { surgiu = true; requestAnimationFrame(() => { cv.classList.add('pronto'); $('esboco').classList.add('sai'); }); }
   });
 
-  // Palco: seletor, tapete, print e fantasma em ação
-  const S = palco3d($('palco'), 11, 6.5, V(-1.2, 2.5, 12), V(0, -.15, 0)), M = criaFantasma();
+  // Palco: seletor, tapete, print e fantasma em ação. Só é montado quando a pessoa chega perto, para a página abrir rápido
+  const monta = () => {
+  const S = palco3d($('palco'), 11, 6.5, V(-1.2, 2.5, 12), V(0, -.15, 0)), M = criaFantasma({ leve });
   const tapete = new THREE.Mesh(new THREE.BoxGeometry(9.4, .12, 4.4), new THREE.MeshLambertMaterial({ color: '#141c1a' })); tapete.position.y = -1.9; tapete.receiveShadow = true; S.s.add(tapete);
   const borda = new THREE.LineSegments(new THREE.EdgesGeometry(tapete.geometry), new THREE.LineBasicMaterial({ color: '#3aab8d' })); borda.position.copy(tapete.position); S.s.add(borda);
   const fant = new THREE.Group(); M.group.scale.setScalar(.6); fant.add(M.group); fant.position.set(-2.85, -.1, .9); S.s.add(fant);
@@ -243,6 +253,8 @@ try {
     M.sopro.set(...(id === 'turbo' ? [-3.2, .9, -1.4] : [1.1, .25, -.9]));
     M.tick(t);
   });
+  };
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(e => { if (e[e.length - 1].isIntersecting) { io.disconnect(); monta(); } }, { rootMargin: '0px 0px 60% 0px' }); io.observe($('palco')); } else monta();
 } catch (e) {
   console.error(e);
   // Sem WebGL: mostra o desenho original e o print, sem a dica de girar nem destaques clicáveis
