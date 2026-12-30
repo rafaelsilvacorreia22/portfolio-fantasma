@@ -298,6 +298,64 @@
     };
   };
 
+  // Demais expressões, traçadas sobre os desenhos (rostos.js)
+  const rostoNovo = (R, lado) => {
+    const c = document.createElement('canvas'); c.width = c.height = lado;
+    const x = c.getContext('2d'); x.scale(lado / 250, lado / 250); x.translate(17, -5); x.scale(.2, .2); x.lineJoin = x.lineCap = 'round';
+    const pinta = (d, cor) => { x.fillStyle = cor; x.fill(new Path2D(d)); };
+    for (const o of R.olhos) {
+      pinta(o.fora, '#04140f'); pinta(o.dentro, '#1f2b29');
+      x.save(); x.clip(new Path2D(o.dentro)); x.shadowColor = C.neon; x.shadowBlur = R.halo || 40; x.fillStyle = C.neon;
+      for (const l of o.luz) { const p = Array.isArray(l) ? new Path2D() : new Path2D(l); if (Array.isArray(l)) l[4] ? p.roundRect(l[0] - l[2], l[1] - l[3], l[2] * 2, l[3] * 2, l[2]) : p.ellipse(l[0], l[1], l[2], l[3], 0, 0, 7); x.fill(p); }
+      x.restore();
+    }
+    for (const d of R.tracos) pinta(d, '#04140f');
+    if (R.boca) { pinta(R.boca, '#176851'); if (R.bocaLinha) { x.lineWidth = R.bocaLinha; x.strokeStyle = '#04140f'; x.stroke(new Path2D(R.boca)); } }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+    return t;
+  };
+  // Sobrancelha em relevo: o traçado vira uma peça com espessura, curvada sobre o rosto
+  const px = x => (360 + x / 5 - 468) * .006, py = y => .93 - (200 + y / 5 - 330) / 150;
+  const relevo = (x, y) => { const R = raioCorpo(y), k = Math.min(1, Math.abs(x) / R); return R * (.65 * Math.sqrt(1 - k * k) + .35 * (1 - k * k / 2)) * FZ + .03; };
+  // Fica colada no rosto. Só de frente ela passa por cima da borda do capuz, como no desenho; ao girar, o capuz volta a cobrir
+  const tintaSobr = new T.MeshBasicMaterial({ color: new T.Color('#04140f').convertSRGBToLinear() });
+  tintaSobr.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      float deFrente = smoothstep(.72, .97, normalize((modelViewMatrix * vec4(0., 0., 1., 0.)).xyz).z);
+      vec4 perto = projectionMatrix * vec4(mvPosition.xyz * (1. - .5 * deFrente / length(mvPosition.xyz)), 1.);
+      gl_Position.z = perto.z / perto.w * gl_Position.w;`);
+  };
+  // Divide os triângulos grandes, para a peça dobrar macio sobre a curva
+  const refina = (g, lim) => {
+    const o = (g.index ? g.toNonIndexed() : g).attributes.position.array, sai = [], fila = [];
+    for (let i = 0; i < o.length; i += 9) fila.push([[o[i], o[i + 1], o[i + 2]], [o[i + 3], o[i + 4], o[i + 5]], [o[i + 6], o[i + 7], o[i + 8]]]);
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+    while (fila.length) {
+      const [a, b, c] = fila.pop(), x = d2(a, b), y = d2(b, c), z = d2(c, a), m = Math.max(x, y, z);
+      if (m <= lim * lim) { sai.push(...a, ...b, ...c); continue; }
+      const [p, q, w] = m === x ? [a, b, c] : m === y ? [b, c, a] : [c, a, b], h = p.map((v, i) => (v + q[i]) / 2);
+      fila.push([p, h, w], [h, q, w]);
+    }
+    const n = new T.BufferGeometry(); n.setAttribute('position', new T.BufferAttribute(new Float32Array(sai), 3)); return n;
+  };
+  const sobrancelha = (d, mat) => {
+    const f = new T.Shape(), n = d.match(/[MCLZ]|-?[\d.]+/g); let i = 0, c = '';
+    while (i < n.length) {
+      if (/[A-Z]/.test(n[i])) c = n[i++]; if (c === 'Z') break;
+      const v = n.slice(i, i += c === 'C' ? 6 : 2).map((q, j) => j % 2 ? py(+q) : px(+q));
+      f[{ M: 'moveTo', L: 'lineTo', C: 'bezierCurveTo' }[c]](...v);
+    }
+    const g = refina(new T.ExtrudeGeometry(f, { depth: .004, bevelEnabled: true, bevelSize: .004, bevelThickness: .006, bevelSegments: 2, curveSegments: 10 }), .05), a = g.attributes.position;
+    for (let j = 0; j < a.count; j++) a.setZ(j, a.getZ(j) + relevo(a.getX(j), a.getY(j)));
+    g.computeVertexNormals();
+    return new T.Mesh(g, mat);
+  };
+
+  // Texturas prontas, divididas entre os fantasmas da página. pisca = [topo, meio, base] dos olhos na textura
+  const prontos = {}, ROSTOS = window.ROSTOS || {};
+  const texturaRosto = (nome, leve) => prontos[nome] || (prontos[nome] = ROSTOS[nome] ? rostoNovo(ROSTOS[nome], leve ? 1024 : 2048) : rosto());
+  const faixaOlhos = nome => { const R = ROSTOS[nome]; return R ? R.pisca.map(y => 1 - (y * .2 - 5) / 250) : [.76, .648, .544]; };
+
   // "SR" pendurado: S em gancho encostado no R
   const pingente = () => {
     const r = new T.Shape([[0, 0], [.12, .02], [.16, .3], [.24, .3], [.42, -.02], [.58, .04], [.38, .34], [.52, .5], [.46, .82], [.08, .74], [-.18, .56], [-.12, .46], [.06, .5]].map(p => new T.Vector2(...p)));
@@ -309,7 +367,7 @@
   };
 
   // leve: malhas com um quarto dos pontos, para celular. O balanço é o mesmo, com muito menos conta
-  window.criaFantasma = ({ leve = false } = {}) => {
+  window.criaFantasma = ({ leve = false, rosto: inicio = 'sorriso' } = {}) => {
     const CU = leve ? 42 : 84, CV = leve ? 20 : 34, MU = leve ? 48 : 96, MV = leve ? 14 : 26;
     const G = new T.Group(), viva = [];
     const pano = (geo, fora, dentro, linha = LINHA) => {
@@ -333,12 +391,38 @@
       const x = cp.getX(i) * .9, y = cp.getY(i) + .93, R = raioCorpo(Math.min(1.8, y));
       cp.setXYZ(i, x, y, Math.sqrt(Math.max(.0, R * R - x * x)) * FZ + .025);
     }
-    G.add(new T.Mesh(cara, new T.MeshBasicMaterial({ map: rosto(), transparent: true, alphaTest: .04 })));
+    // Piscar: a faixa dos olhos se achata até virar um risco; a troca de rosto acontece com eles fechados
+    const uPisca = { value: 0 }, uFaixa = { value: new T.Vector3() }, tintaCara = new T.MeshBasicMaterial({ map: texturaRosto(inicio, leve), transparent: true, alphaTest: .04 });
+    tintaCara.onBeforeCompile = s => {
+      s.uniforms.uPisca = uPisca; s.uniforms.uFaixa = uFaixa;
+      s.fragmentShader = 'uniform float uPisca;\nuniform vec3 uFaixa;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+        vec2 q = vUv; float some = 1., fecha = 0.;
+        if (uPisca > 0. && q.y < uFaixa.x && q.y > uFaixa.z) { q.y = uFaixa.y + (q.y - uFaixa.y) / max(1. - uPisca, .09); fecha = uPisca * uPisca; some = step(q.y, uFaixa.x) * step(uFaixa.z, q.y); }
+        vec4 texelColor = mapTexelToLinear(uPisca > 0. ? texture2D(map, q, -8.) : texture2D(map, q)); texelColor.a *= some; texelColor.rgb = mix(texelColor.rgb, vec3(.002, .007, .005), fecha);
+        diffuseColor *= texelColor;`);
+    };
+    G.add(new T.Mesh(cara, tintaCara));
 
     const preto = new T.MeshBasicMaterial({ color: new T.Color('#04140f').convertSRGBToLinear() });
     const grossura = k => .085 * Math.max(0, Math.sin((k * .9 + .1) * PI)) ** .6 + .001;
     const noRosto = (x, y) => { const R = raioCorpo(y); return [x, y, Math.sqrt(Math.max(0, R * R - x * x)) * FZ + .05]; };
-    for (const s of [-1, 1]) G.add(new T.Mesh(tubo([noRosto(s * .56, 1.36), noRosto(s * .46, 1.48), noRosto(s * .28, 1.52), noRosto(s * .17, 1.487)], grossura, .7), preto));
+    // Cada expressão tem as próprias sobrancelhas, criadas na primeira vez que ela é usada
+    const testas = {}, testa = nome => {
+      if (testas[nome]) return testas[nome];
+      const g = testas[nome] = new T.Group(); g.visible = false; G.add(g);
+      if (ROSTOS[nome]) for (const d of ROSTOS[nome].sobr) g.add(sobrancelha(d, tintaSobr));
+      else for (const s of [-1, 1]) g.add(new T.Mesh(tubo([noRosto(s * .56, 1.36), noRosto(s * .46, 1.48), noRosto(s * .28, 1.52), noRosto(s * .17, 1.487)], grossura, .7), preto));
+      return g;
+    };
+    let atual = '', quer = inicio, desde = 0;
+    const veste = nome => { if (atual) testa(atual).visible = false; atual = nome; testa(nome).visible = true; tintaCara.map = texturaRosto(nome, leve); uFaixa.value.set(...faixaOlhos(nome)); };
+    veste(inicio);
+    const pisca = () => {
+      if (!desde) return;
+      const k = performance.now() - desde; let f = k / 70;
+      if (f >= 1) { if (atual !== quer) veste(quer); f = k < 110 ? 1 : 1 - (k - 110) / 130; if (f <= 0) { f = 0; desde = 0; } }
+      uPisca.value = f; testa(atual).position.y = -.05 * f;
+    };
 
     // Capuz aberto na frente, forro escuro e borda grossa
     const ponto = (lado, y, fora = 0) => { const a = abertura(y) * lado, r = raioCapuz(y) + fora; return [r * Math.sin(a), y, r * Math.cos(a) * FZ + .03]; };
@@ -405,7 +489,13 @@
     };
     const eu = {
       group: G, capa, cauda, pin, vento: 1, sopro: new T.Vector3(1.1, .25, -.9),
-      tick: fisica
+      tick: t => { pisca(); fisica(t); },
+      // Troca de expressão piscando; com calmo, troca direto
+      calmo: false, pisca: uPisca,
+      get rosto() { return quer; },
+      humor: nome => { if (nome === quer) return; quer = nome; if (eu.calmo) veste(nome); else desde = performance.now(); },
+      // Deixa a expressão pronta antes de ser usada, para não engasgar na hora
+      prepara: (nome, r) => { testa(nome); r.initTexture(texturaRosto(nome, leve)); }
     };
     return eu;
   };

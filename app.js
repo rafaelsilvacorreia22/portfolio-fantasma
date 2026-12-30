@@ -112,9 +112,25 @@ if (!parado && 'IntersectionObserver' in window) {
 if (celular) document.querySelectorAll('.celular').forEach(c => { c.hidden = false; c.nextElementSibling.classList.remove('p'); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copia]'); if (!b) return;
-  const id = b.dataset.copia || b.closest('.proj').id, s = b.dataset.copia ? $('info').querySelector('.copiado') : b.nextElementSibling, u = location.origin + '/#' + id;
+  const id = b.dataset.copia || b.closest('.proj').id, s = b.dataset.copia ? $('info').querySelector('.copiado') : b.closest('.celular').querySelector('[role=status]'), u = location.origin + '/#' + id;
   try { await navigator.clipboard.writeText(u); s.textContent = 'Link copiado.'; } catch { s.textContent = u; }
 });
+
+// Botões de baixar: susto ao passar o mouse, sorriso ao clicar. No palco reage o fantasma 3D; nos cartões, um espia ao lado do botão
+let reage = () => {}, calma = 0;
+const BAIXA = 'a[href*="/releases/"],[data-copia]';
+document.querySelectorAll('.proj').forEach(p => p.querySelectorAll(BAIXA).forEach(b => {
+  const c = document.createElement('span'); c.className = 'espia'; b.replaceWith(c);
+  c.innerHTML = '<span class="cabeca" aria-hidden="true"><img src="img/susto.webp" width="150" height="150" alt=""><img src="img/riso.webp" width="150" height="150" alt=""></span>'; c.prepend(b);
+}));
+const humorBotao = (b, nome) => { const c = b.closest('.espia'); if (c) { c.classList.toggle('susto', nome === 'surpreso'); c.classList.toggle('riso', nome === 'riso'); } else reage(nome === 'surpreso' ? nome : 'sorriso'); };
+const botaoDe = e => e.target.closest && e.target.closest(BAIXA);
+document.addEventListener('pointerover', e => { const b = botaoDe(e); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) { clearTimeout(calma); humorBotao(b, 'surpreso'); } });
+document.addEventListener('pointerout', e => { const b = botaoDe(e); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) humorBotao(b, ''); });
+document.addEventListener('click', e => { const b = botaoDe(e); if (!b) return; clearTimeout(calma); humorBotao(b, 'riso'); calma = setTimeout(() => humorBotao(b, ''), 2200); });
+
+// Rodapé: o fantasma sobe sorrindo quando a pessoa chega ao fim
+{ const f = document.querySelector('.espreita'); if (f && 'IntersectionObserver' in window) { f.classList.add('baixo'); new IntersectionObserver(e => f.classList.toggle('baixo', !e[e.length - 1].isIntersecting), { threshold: .6 }).observe(f); } }
 
 // ---------- 3D ----------
 // Celular e PC fraco usam malhas menores e sombra mais simples
@@ -136,7 +152,7 @@ const palco3d = (cv, larg, alt, olho, mira, coberto = () => false) => {
   };
   const ro = new ResizeObserver(mede); ro.observe(cv); mede();
   let visivel = true; const io = new IntersectionObserver(e => visivel = e[e.length - 1].isIntersecting); io.observe(cv);
-  return { s, desenha: f => { let a = 0, vez = 0; const q = m => { requestAnimationFrame(q); if (!visivel || coberto()) return; const t = m / 1000, real = t - a, dt = Math.min(.12, real); a = t; f(t, dt);
+  return { s, r, desenha: f => { let a = 0, vez = 0; const q = m => { requestAnimationFrame(q); if (!visivel || coberto()) return; const t = m / 1000, real = t - a, dt = Math.min(.12, real); a = t; f(t, dt);
     if (leve) r.shadowMap.needsUpdate = vez++ % 2 === 0;
     r.render(s, c);
     // Média de 30 quadros, sem contar a abertura nem a volta de uma pausa. Muito lento: vai direto ao mais leve
@@ -159,22 +175,36 @@ try {
   const anel = deita(new THREE.Mesh(new THREE.RingGeometry(1.75, 1.85, 72), new THREE.MeshBasicMaterial({ color: '#0fae86', transparent: true, side: 2 }))); anel.position.y = -2.72; H.s.add(anel);
   const piso = deita(new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ color: '#0b3d2f', opacity: .22 }))); piso.position.y = -2.74; piso.receiveShadow = true; H.s.add(piso);
   let giro = .45, vel = 0, pega = null, andou = 0, ultimo = 0, surgiu = false;
+  // Humor: clique dá susto, giro rápido dá nervoso, e depois ele volta a sorrir
+  let agora = 0, ate = 0, rapidez = 0, agito = 0, antes = giro; F.calmo = parado;
+  // No toque a tela é estreita e o dedo não gira tanto
+  const limite = matchMedia('(pointer:coarse)').matches ? 9.5 : 14;
+  const sente = (nome, tempo) => { F.humor(nome); ate = agora + tempo; };
+  // Velocidade para o giro terminar de frente, com o rosto à mostra
+  const deFrente = (lado, minimo) => { const volta = Math.PI * 2; let d = ((lado * ((parado ? 0 : -.9) - giro)) % volta + volta) % volta; while (d < minimo) d += volta; return lado * d * 2.2; };
+  ['surpreso', 'nervoso'].forEach((n, i) => setTimeout(() => F.prepara(n, H.r), 1500 + i * 500));
   const cv = $('fant');
   cv.onpointerdown = e => { pega = e.clientX; andou = 0; $('dica-giro').classList.add('sumiu'); cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (pega === null) return; const d = e.clientX - pega; pega = e.clientX; andou += Math.abs(d); giro += d * .011; vel = d * .3; ultimo = e.timeStamp; };
-  cv.onpointerup = e => { if (pega !== null) { if (andou < 5) vel = 16; else if (e.timeStamp - ultimo > 80) vel = 0; } pega = null; };
+  cv.onpointerup = e => { if (pega !== null) { if (andou < 5) { vel = deFrente(1, 3.6); sente('surpreso', 2.8); } else if (e.timeStamp - ultimo > 80) vel = 0; else if (F.rosto === 'nervoso') vel = deFrente(Math.sign(vel) || 1, Math.min(9, Math.abs(vel) / 2.2 - 3)); } pega = null; };
   cv.onpointercancel = () => pega = null;
   H.desenha((t, dt) => {
     if (pega === null) { giro += ((parado ? 0 : .75) + vel) * dt; vel *= Math.exp(-2.2 * dt); }
     item.rotation.y = giro + (parado ? 0 : saiu * 4); item.position.y = parado ? 0 : Math.sin(t * 2) * .13;
     const p = parado ? 0 : t * .7 % 1; anel.scale.setScalar(.75 + p * .75); anel.material.opacity = .75 * (1 - p);
+    agora = t; rapidez += (Math.abs(giro - antes) / Math.max(dt, .004) - rapidez) * Math.min(1, dt * 9); antes = giro;
+    // Nervoso só com giro muito rápido e mantido: um puxão sozinho não basta
+    agito = F.rosto === 'surpreso' ? 0 : Math.max(0, Math.min(1, agito + (rapidez > limite ? dt : -dt * .7)));
+    if (agito > .8) sente('nervoso', 2);
+    else if (F.rosto === 'nervoso' && rapidez > 2.5) ate = t + 2;
+    if (t > ate) F.humor('sorriso');
     F.tick(parado ? 0 : t);
     if (!surgiu) { surgiu = true; requestAnimationFrame(() => { cv.classList.add('pronto'); $('esboco').classList.add('sai'); }); }
   });
 
   // Palco: seletor, tapete, print e fantasma em ação. Só é montado quando a pessoa chega perto, para a página abrir rápido
   const monta = () => {
-  const S = palco3d($('palco'), 11, 6.5, V(-1.2, 2.5, 12), V(0, -.15, 0)), M = criaFantasma({ leve });
+  const S = palco3d($('palco'), 11, 6.5, V(-1.2, 2.5, 12), V(0, -.15, 0)), M = criaFantasma({ leve }); M.calmo = parado; reage = n => M.humor(n); setTimeout(() => M.prepara('surpreso', S.r), 800);
   const tapete = new THREE.Mesh(new THREE.BoxGeometry(9.4, .12, 4.4), new THREE.MeshLambertMaterial({ color: '#141c1a' })); tapete.position.y = -1.9; tapete.receiveShadow = true; S.s.add(tapete);
   const borda = new THREE.LineSegments(new THREE.EdgesGeometry(tapete.geometry), new THREE.LineBasicMaterial({ color: '#3aab8d' })); borda.position.copy(tapete.position); S.s.add(borda);
   const fant = new THREE.Group(); M.group.scale.setScalar(.6); fant.add(M.group); fant.position.set(-2.85, -.1, .9); S.s.add(fant);
