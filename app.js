@@ -23,7 +23,7 @@ const P = [
 ];
 // Quanto o site cresceu em relação ao Full HD (1 até 1920, 2 em 4K)
 const ESC = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-const $ = i => document.getElementById(i), parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $ = i => document.getElementById(i), parado = document.documentElement.classList.contains('calmo');
 document.documentElement.classList.remove('sem-js');
 $('ver').href = '#vitrine';
 const celular = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

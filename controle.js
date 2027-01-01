@@ -3,7 +3,7 @@
 // para o site não se mexer sozinho enquanto a pessoa joga em outra janela.
 (() => {
   if (!navigator.getGamepads) return;
-  const S = window.SITE, casa = !!S, lupa = casa && S.lupa, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches, raiz = document.documentElement, E = () => parseFloat(getComputedStyle(raiz).fontSize) / 16;
+  const S = window.SITE, casa = !!S, lupa = casa && S.lupa, raiz = document.documentElement, calmo = raiz.classList.contains('calmo'), E = () => parseFloat(getComputedStyle(raiz).fontSize) / 16;
   const janela = () => casa && lupa.open ? lupa : null;
   let rodando = false, antes = 0, eram = [], repete = 0, resto = 0, aviso = 0, segura = 0, acelerou = false, tremeu = 0;
 

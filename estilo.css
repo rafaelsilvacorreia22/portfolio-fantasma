@@ -21,6 +21,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:1.25rem
 .marca{display:flex;align-items:center;gap:.5rem;font-weight:600;text-decoration:none;font-size:1.125rem}
 .marca img{width:2.75rem;height:2.75rem}
 nav{display:flex;gap:1.75rem;font-size:.9375rem}
+nav{align-items:center}.pausa{display:grid;place-items:center;width:2.75rem;height:2.75rem;margin:-.5rem;border:0;border-radius:.625rem;background:none}.pausa:hover{color:var(--fundo)}
 nav a{text-decoration:none;padding:.6875rem 0}nav a:hover{color:var(--fundo)}
 
 .cab{position:fixed;inset:0 0 auto;z-index:20;transition:background .35s,box-shadow .35s}
@@ -187,7 +188,7 @@ footer .bt{border-color:#fff;color:var(--ink)}
  #dica-giro{top:calc(1.875rem + min(88vw,26.875rem,39svh));right:1rem;bottom:auto}.desce{position:static;translate:none;justify-content:center;margin-top:.375rem}.heroi .nums{margin-top:1.25rem}
 }
 @media(max-width:460px){.cab .bt{white-space:nowrap;padding:0 .875rem}.nums{display:grid;grid-template-columns:repeat(3,auto);gap:.625rem}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.foto,#fant,#esboco,.mov,.foco,.mov .hd,.cabeca,.espreita img{transition:none}.rosto .pisca{animation:none!important}#lupa,#lupa::backdrop,.foco::after{animation:none!important}#esboco img,.desce svg{animation:none}}
+html.calmo{scroll-behavior:auto}.calmo .foto,.calmo #fant,.calmo #esboco,.calmo .mov,.calmo .foco,.calmo .mov .hd,.calmo .cabeca,.calmo .espreita img{transition:none}.calmo .rosto .pisca{animation:none!important}.calmo #lupa,.calmo #lupa::backdrop,.calmo .foco::after{animation:none!important}.calmo #esboco img,.calmo .desce svg{animation:none}
 html:has(#lupa[open]){overflow:hidden}
 #lupa{overscroll-behavior:contain}
 @media print{.rola{opacity:1}}
@@ -207,5 +208,5 @@ html:has(#lupa[open]){overflow:hidden}
 .ajuda-controle.aberta{opacity:1;visibility:visible;translate:-50% 0}
 .ajuda-controle span{display:inline-flex;align-items:center;gap:.4375rem}
 .ajuda-controle kbd{padding:.125rem .5rem;border-radius:.4375rem;background:#24302d;color:var(--neon);font:600 .8125rem/1.5 inherit;font-family:inherit}
-@media(prefers-reduced-motion:reduce){.ajuda-controle{transition:none}}
+.calmo .ajuda-controle{transition:none}
 @media print{.ajuda-controle{display:none}}
