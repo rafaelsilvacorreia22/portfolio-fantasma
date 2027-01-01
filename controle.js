@@ -3,7 +3,7 @@
 // para o site não se mexer sozinho enquanto a pessoa joga em outra janela.
 (() => {
   if (!navigator.getGamepads) return;
-  const S = window.SITE, casa = !!S, lupa = casa && S.lupa, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches, raiz = document.documentElement;
+  const S = window.SITE, casa = !!S, lupa = casa && S.lupa, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches, raiz = document.documentElement, E = () => parseFloat(getComputedStyle(raiz).fontSize) / 16;
   const janela = () => casa && lupa.open ? lupa : null;
   let rodando = false, antes = 0, eram = [], repete = 0, resto = 0, aviso = 0, segura = 0, acelerou = false, tremeu = 0;
 
@@ -21,7 +21,7 @@
 
   // ---------- Escolher com o direcional ----------
   // O menu do topo está sempre à vista; o resto pode estar escondido atrás dele
-  const naTela = e => { const r = e.getBoundingClientRect(); return !!e.closest('.cab') || r.bottom > 70 && r.top < innerHeight - 10; };
+  const naTela = e => { const r = e.getBoundingClientRect(); return !!e.closest('.cab') || r.bottom > 70 * E() && r.top < innerHeight - 10; };
   const opcoesDe = () => {
     const j = janela(), y = scrollY > innerHeight * .4;
     return [...(j || document).querySelectorAll('a[href],button:not([disabled])')].filter(e => e.getClientRects().length && !e.closest('[hidden]') && (j || !e.closest('dialog')) && !(y && e.closest('.heroi')));
@@ -29,7 +29,7 @@
   const mira = e => {
     e.focus({ preventScroll: true });
     const r = e.getBoundingClientRect();
-    if (!e.closest('.cab,.heroi') && (r.top < 110 || r.bottom > innerHeight - 90)) e.scrollIntoView({ block: 'center', behavior: calmo ? 'instant' : 'smooth' });
+    if (!e.closest('.cab,.heroi') && (r.top < 110 * E() || r.bottom > innerHeight - 90 * E())) e.scrollIntoView({ block: 'center', behavior: calmo ? 'instant' : 'smooth' });
     // Botão de baixar escolhido: o fantasma reage como no mouse
     if (casa) { document.querySelectorAll('.espia.susto').forEach(x => x.classList.remove('susto')); S.reage('sorriso'); if (e.matches(S.BAIXA)) S.humorBotao(e, 'surpreso'); }
   };
@@ -62,7 +62,7 @@
   // ---------- Pular entre as partes da página ----------
   const pula = d => {
     if (janela()) return;
-    const fim = raiz.scrollHeight - innerHeight, y = [...document.querySelectorAll('.heroi,#vitrine,.proj,.sobre,.bloco,.contato,footer')].map(e => e.matches('.heroi,.sobre') ? 0 : Math.min(fim, e.getBoundingClientRect().top + scrollY - (e.id === 'vitrine' ? 40 : 76))).sort((a, b) => a - b);
+    const fim = raiz.scrollHeight - innerHeight, y = [...document.querySelectorAll('.heroi,#vitrine,.proj,.sobre,.bloco,.contato,footer')].map(e => e.matches('.heroi,.sobre') ? 0 : Math.min(fim, e.getBoundingClientRect().top + scrollY - (e.id === 'vitrine' ? 40 : 76) * E())).sort((a, b) => a - b);
     const alvo = d > 0 ? y.find(v => v > scrollY + 12) : y.reverse().find(v => v < scrollY - 12);
     if (alvo !== undefined) scrollTo({ top: alvo, behavior: calmo ? 'instant' : 'smooth' });
   };

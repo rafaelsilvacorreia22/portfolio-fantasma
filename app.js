@@ -21,6 +21,8 @@ const P = [
       ['Notícias oficiais', 'CBLOL, atualizações e comunicados, direto do site da Riot.', [711, 22, 664, 564]],
       ['Skins novas e em promoção', 'As que chegaram e as em promoção, com preço e data de fim da oferta.', [1400, 22, 496, 630]]] }
 ];
+// Quanto o site cresceu em relação ao Full HD (1 até 1920, 2 em 4K)
+const ESC = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 const $ = i => document.getElementById(i), parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.documentElement.classList.remove('sem-js');
 $('ver').href = '#vitrine';
@@ -63,7 +65,7 @@ const foca = i => {
   const [W, H] = print.px, q = print.partes[i][2], x = q[0] / W, w = q[2] / W, y = (1 - alt) / 2 + q[1] / H * alt, h = q[3] / H * alt, f = mov.querySelector('.foco');
   Object.assign(f.style, { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%' });
   f.classList.remove('chega'); void f.offsetWidth; f.classList.add('chega');
-  aproxima(x + w / 2, y + h / 2, Math.max(1, Math.min(.86 / w, .86 / h, tela.clientWidth < 600 ? 3.2 : 2, 1.25 * print.larg / tela.clientWidth)));
+  aproxima(x + w / 2, y + h / 2, Math.max(1, Math.min(.86 / w, .86 / h, tela.clientWidth < 600 ? 3.2 : 2, 1.25 * print.larg * ESC() / tela.clientWidth)));
 };
 const abre = (id, nome, i) => {
   // Prints muito largos ganham um quadro mais alto, para a aproximação caber
@@ -141,14 +143,15 @@ const palco3d = (cv, larg, alt, olho, mira, coberto = () => false) => {
   const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: !leve || cv.id === 'palco', powerPreference: 'high-performance' });
   // Nível 0 é o melhor; se o aparelho não acompanhar, baixa a resolução e depois tira a sombra
   let nivel = 0, soma = 0, conta = -20; const RES = (leve ? [1.5, 1.2, 1, 1] : [2, 1.4, 1, 1]).map(k => Math.min(devicePixelRatio, k));
-  r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(RES[0]);
+  const TETO = [3.6e6, 2.2e6, 1.2e6, 1.2e6]; r.outputEncoding = THREE.sRGBEncoding;
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 100), dir = olho.clone().sub(mira).normalize();
   const luz = new THREE.DirectionalLight('#fff', .6); luz.position.set(-4, 6, 7); s.add(luz, new THREE.AmbientLight('#fff', .42));
   r.shadowMap.enabled = true; r.shadowMap.type = leve ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; luz.castShadow = true; luz.shadow.mapSize.setScalar(leve ? 512 : 1024); r.shadowMap.autoUpdate = !leve; luz.shadow.normalBias = .05; luz.shadow.bias = -.001; luz.shadow.radius = 3;
   const lim = larg / 2 + .8; Object.assign(luz.shadow.camera, { left: -lim, right: lim, top: 4.5, bottom: -4.5, near: 1, far: 20 });
   const mede = () => {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-    r.setSize(w, h, false); c.aspect = w / h;
+    // Teto de pontos desenhados: em 4K o 3D não pode pesar várias vezes mais que em Full HD
+    r.setPixelRatio(Math.min(RES[nivel], Math.sqrt(TETO[nivel] / (w * h)))); r.setSize(w, h, false); c.aspect = w / h;
     const d = Math.max(alt / 2, larg / 2 / c.aspect) / Math.tan(14 * Math.PI / 180);
     c.position.copy(mira).addScaledVector(dir, d); c.lookAt(mira); c.updateProjectionMatrix();
   };
@@ -158,7 +161,7 @@ const palco3d = (cv, larg, alt, olho, mira, coberto = () => false) => {
     if (leve) r.shadowMap.needsUpdate = vez++ % 2 === 0;
     r.render(s, c);
     // Média de 30 quadros, sem contar a abertura nem a volta de uma pausa. Muito lento: vai direto ao mais leve
-    if (nivel < 3 && real < .5 && ++conta > 0) { soma += real; const muito = conta > 7 && soma / conta > .05; if (conta === 30 || muito) { if (muito || soma > 30 / 34) { nivel = muito ? 3 : nivel + 1; conta = -10; r.setPixelRatio(RES[nivel]); if (nivel > 1) luz.castShadow = false; mede(); } else conta = 0; soma = 0; } }
+    if (nivel < 3 && real < .5 && ++conta > 0) { soma += real; const muito = conta > 7 && soma / conta > .05; if (conta === 30 || muito) { if (muito || soma > 30 / 34) { nivel = muito ? 3 : nivel + 1; conta = -10; if (nivel > 1) luz.castShadow = false; mede(); } else conta = 0; soma = 0; } }
   }; requestAnimationFrame(q); } };
 };
 const halo = (cor, op) => {
